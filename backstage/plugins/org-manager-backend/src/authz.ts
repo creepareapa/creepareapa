@@ -68,8 +68,25 @@ export function canManageMembers(
   team: string,
   subjectUser?: string,
 ): boolean {
+  // Professions are decided by their head alone: not by team leads, not by line managers.
+  if (ctx.groups.get(team)?.type === 'profession') return leadsGroup(ctx, actor, team);
   if (leadsGroup(ctx, actor, team)) return true;
   return subjectUser !== undefined && ctx.managerOf(subjectUser) === actor;
+}
+
+/**
+ * Who may *propose* a profession for `subject`: the person, their line manager, or a
+ * lead of one of their teams. Proposing never grants it; the profession's head decides.
+ */
+export function canRequestProfession(ctx: AuthzContext, actor: string, subject: string): boolean {
+  if (actor === subject) return true;
+  if (ctx.managerOf(subject) === actor) return true;
+  return ctx.memberships.some(
+    m =>
+      m.user === subject &&
+      ctx.groups.get(m.team)?.type !== 'profession' &&
+      leadsGroup(ctx, actor, m.team),
+  );
 }
 
 /** Approve or reject a pending request into `team`. */

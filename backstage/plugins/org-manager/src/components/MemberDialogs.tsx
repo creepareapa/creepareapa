@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle,
   FormControlLabel, MenuItem, TextField,
 } from '@material-ui/core';
-import { Autocomplete } from '@material-ui/lab';
 import { Membership, Role, UserHit } from '../api';
 import { useOrg } from './data';
+import { PersonPicker } from './PersonPicker';
 
 const ROLES: { value: Role; label: string }[] = [
   { value: 'member', label: 'Member' },
@@ -39,32 +39,16 @@ const allocOf = (s: string) => (s === '' ? undefined : Number(s));
 
 export function AddMemberDialog({ team, canGrantRoles, onClose }: { team: string; canGrantRoles: boolean; onClose(): void }) {
   const { client, act } = useOrg();
-  const [q, setQ] = useState('');
-  const [options, setOptions] = useState<UserHit[]>([]);
   const [user, setUser] = useState<UserHit | null>(null);
   const [role, setRole] = useState<Role>('member');
   const [allocation, setAllocation] = useState('');
   const [primary, setPrimary] = useState(false);
 
-  useEffect(() => {
-    if (q.length < 2) return undefined;
-    let live = true;
-    const t = setTimeout(() => client.searchUsers(q).then(r => live && setOptions(r), () => undefined), 200);
-    return () => { live = false; clearTimeout(t); };
-  }, [q, client]);
-
   return (
     <Dialog open onClose={onClose} fullWidth maxWidth="sm">
       <DialogTitle>Add a member</DialogTitle>
       <DialogContent>
-        <Autocomplete
-          options={options} value={user} onChange={(_, v) => setUser(v)}
-          onInputChange={(_, v) => setQ(v)} filterOptions={x => x}
-          getOptionLabel={o => `${o.displayName} (${o.name})`}
-          renderOption={o => <div><strong>{o.displayName}</strong><br /><small>{[o.title, o.department].filter(Boolean).join(' · ')}</small></div>}
-          noOptionsText={q.length < 2 ? 'Type at least 2 characters' : 'No matching people'}
-          renderInput={p => <TextField {...p} margin="dense" label="Person" />}
-        />
+        <PersonPicker label="Person" value={user} onChange={setUser} />
         <RoleFields {...{ role, setRole, canGrantRoles, allocation, setAllocation, primary, setPrimary }} />
       </DialogContent>
       <DialogActions>

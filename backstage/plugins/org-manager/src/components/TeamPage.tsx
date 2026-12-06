@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Navigate, useParams } from 'react-router-dom';
 import {
   Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Grid, Typography,
 } from '@material-ui/core';
@@ -10,6 +10,8 @@ import { AuditEntry, Membership } from '../api';
 import { lineage } from '../tree';
 import { useLoad, useOrg } from './data';
 import { AddMemberDialog, EditMemberDialog } from './MemberDialogs';
+import { ProfessionBreakdown } from './ProfessionBreakdown';
+import { TeamWizard } from './TeamWizard';
 
 const ROLE_LABEL = { member: 'Member', lead: 'Lead', 'product-owner': 'Product owner' } as const;
 
@@ -27,6 +29,12 @@ function describe(e: AuditEntry, name: (u: string) => string): string {
     case 'request.withdraw': return `${subj} withdrew their request`;
     case 'group.create': return `${who} created ${e.subject}`;
     case 'group.update': return `${who} edited ${e.subject}`;
+    case 'team.create': return `${who} created ${e.subject}`;
+    case 'team.request': return `${who} asked for a new team, ${e.subject}`;
+    case 'team.request.reject': return `${who} declined the request for ${e.subject}`;
+    case 'team.request.withdraw': return `${who} withdrew the request for ${e.subject}`;
+    case 'group.archive': return `${who} retired ${e.subject}`;
+    case 'profession.move': return `${who} assigned ${subj}`;
     case 'group.delete': return `${who} deleted ${e.subject}`;
     case 'seed': return 'Initial data imported';
     default: return `${who}: ${e.action} ${e.subject}`;
@@ -37,6 +45,8 @@ export function TeamPage() {
   const { name = '' } = useParams();
   const { view, client, act, displayName } = useOrg();
   const [adding, setAdding] = useState(false);
+  const [newTeam, setNewTeam] = useState(false);
+  const [retiring, setRetiring] = useState(false);
   const [editing, setEditing] = useState<Membership>();
   const [removing, setRemoving] = useState<Membership>();
   const audit = useLoad(() => client.getAudit(name), [name, view]);
@@ -44,13 +54,15 @@ export function TeamPage() {
   const group = view.groups.find(g => g.name === name);
   if (!group) return <Content><WarningPanel title={`No group called “${name}”`} /></Content>;
 
+  if (group.type === 'profession') return <Navigate to={`/org-manager/professions/${name}`} replace />;
+
   const crumbs = lineage(view.groups, name);
   const members = view.memberships.filter(m => m.team === name);
   const pending = view.pending.filter(m => m.team === name);
-  const children = view.groups.filter(g => g.parent === name);
+  const children = view.groups.filter(g => g.parent === name && !g.archived && g.type !== 'profession');
   const canManage = !!view.canManage[name];
   const mine = [...members, ...pending].find(m => m.user === view.me);
-  const joinable = group.type === 'team' || group.type === 'guild';
+  const joinable = (group.type === 'team' || group.type === 'guild') && !group.archived;
   const allocs = new Map<string, number>();
   view.memberships.forEach(m => allocs.set(m.user, (allocs.get(m.user) ?? 0) + m.allocation));
 
@@ -90,7 +102,16 @@ export function TeamPage() {
         {crumbs.map(c => <span key={c.name}> › {c.name === name ? <strong>{c.displayName ?? c.name}</strong> : <Link to={`/org-manager/groups/${c.name}`}>{c.displayName ?? c.name}</Link>}</span>)}
       </Box>
       <ContentHeader title={group.displayName ?? group.name} description={group.description}>
-        {canManage && <Button variant="contained" color="primary" onClick={() => setAdding(true)}>Add member</Button>}
+        {canManage && !group.archived && <Button variant="contained" color="primary" onClick={() => setAdding(true)}>Add member</Button>}
+        {group.type === 'product' && !group.archived && (
+          <Button variant="outlined" color="primary" style={{ marginLeft: 8 }} onClick={() => setNewTeam(true)}>
+            {canManage ? 'New team' : 'Request a new team'}
+          </Button>
+        )}
+        {canManage && group.type === 'team' && !group.archived && (
+          <Button style={{ marginLeft: 8 }} onClick={() => setRetiring(true)}>Retire team</Button>
+        )}
+        {group.archived && <Chip label="Retired" />}
         {joinable && !mine && !canManage && <Button variant="contained" color="primary" onClick={() => act(() => client.requestJoin(name), 'Request sent: a team lead will review it')}>Request to join</Button>}
         {mine?.status === 'pending' && <Chip label="Your request is awaiting approval" />}
       </ContentHeader>
@@ -122,7 +143,8 @@ export function TeamPage() {
               ))}
             </InfoCard>
           )}
-          <Box mt={children.length ? 3 : 0}>
+          <Box mt={children.length ? 3 : 0}><ProfessionBreakdown group={name} /></Box>
+          <Box mt={3}>
             <InfoCard title="Recent activity">
               {audit.error && <Typography color="error">{audit.error.message}</Typography>}
               {audit.value?.length === 0 && <Typography color="textSecondary">Nothing yet.</Typography>}
@@ -154,6 +176,24 @@ export function TeamPage() {
                 if (ok) setRemoving(undefined);
               }}>
               Confirm
+            </Button>
+          </DialogActions>
+        </Dialog>
+      )}
+      {newTeam && <TeamWizard parent={name} onClose={() => setNewTeam(false)} />}
+      {retiring && (
+        <Dialog open onClose={() => setRetiring(false)}>
+          <DialogTitle>Retire {group.displayName ?? group.name}?</DialogTitle>
+          <DialogContent>
+            <Typography>
+              Every membership ends today and the team disappears from pickers. History and ownership references are kept.
+            </Typography>
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={() => setRetiring(false)}>Cancel</Button>
+            <Button color="primary" variant="contained"
+              onClick={async () => { if (await act(() => client.archiveGroup(name), 'Team retired')) setRetiring(false); }}>
+              Retire
             </Button>
           </DialogActions>
         </Dialog>

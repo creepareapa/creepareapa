@@ -1,5 +1,5 @@
 import { Knex } from 'knex';
-import { AuditEntry, Membership, OrgGroup } from './types';
+import { AuditEntry, GroupRequest, Membership, OrgGroup } from './types';
 
 const bool = (v: unknown) => v === true || v === 1 || v === '1';
 const iso = (v: unknown): string | undefined =>
@@ -12,6 +12,23 @@ function toGroup(r: any): OrgGroup {
     ...(r.display_name ? { displayName: r.display_name } : {}),
     ...(r.description ? { description: r.description } : {}),
     ...(r.parent ? { parent: r.parent } : {}),
+    ...(bool(r.archived) ? { archived: true } : {}),
+  };
+}
+
+function toRequest(r: any): GroupRequest {
+  return {
+    id: r.id,
+    name: r.name,
+    displayName: r.display_name,
+    ...(r.description ? { description: r.description } : {}),
+    parent: r.parent,
+    proposedLead: r.proposed_lead,
+    ...(r.reason ? { reason: r.reason } : {}),
+    requestedBy: r.requested_by,
+    status: r.status,
+    ...(r.decided_by ? { decidedBy: r.decided_by } : {}),
+    createdAt: iso(r.created_at),
   };
 }
 
@@ -78,7 +95,37 @@ export class OrgStore {
     if ('displayName' in patch) row.display_name = patch.displayName ?? null;
     if ('description' in patch) row.description = patch.description ?? null;
     if ('parent' in patch) row.parent = patch.parent ?? null;
+    if ('archived' in patch) row.archived = patch.archived ?? false;
     await this.db('groups').where({ name }).update(row);
+  }
+
+  async insertGroupRequest(r: Omit<GroupRequest, 'id' | 'status' | 'createdAt'>): Promise<GroupRequest> {
+    const [row] = await this.db('group_requests')
+      .insert({
+        name: r.name,
+        display_name: r.displayName,
+        description: r.description ?? null,
+        parent: r.parent,
+        proposed_lead: r.proposedLead,
+        reason: r.reason ?? null,
+        requested_by: r.requestedBy,
+      })
+      .returning('id');
+    const id = typeof row === 'object' ? (row as any).id : row;
+    return (await this.getGroupRequest(id))!;
+  }
+
+  async getGroupRequest(id: number): Promise<GroupRequest | undefined> {
+    const r = await this.db('group_requests').where({ id }).first();
+    return r ? toRequest(r) : undefined;
+  }
+
+  async listPendingGroupRequests(): Promise<GroupRequest[]> {
+    return (await this.db('group_requests').where({ status: 'pending' }).orderBy('id')).map(toRequest);
+  }
+
+  async decideGroupRequest(id: number, status: 'approved' | 'rejected', decidedBy: string) {
+    await this.db('group_requests').where({ id }).update({ status, decided_by: decidedBy });
   }
 
   async deleteGroup(name: string): Promise<void> {

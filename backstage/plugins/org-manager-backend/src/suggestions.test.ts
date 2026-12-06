@@ -1,4 +1,4 @@
-import { suggestTeams } from './suggestions';
+import { normalizeTitle, suggestProfessions, suggestTeams } from './suggestions';
 import { Membership, OrgGroup, UserFacts } from './types';
 
 const u = (name: string, extra: Partial<UserFacts> = {}): UserFacts => ({
@@ -40,5 +40,47 @@ describe('suggestTeams', () => {
   it('ignores disabled colleagues', () => {
     const us = users.map(x => (x.name === 'p1' || x.name === 'p2' ? { ...x, enabled: false } : x));
     expect(suggestTeams({ user: us[0], users: us, groups, memberships }).map(x => x.team)).toEqual(['mgr']);
+  });
+});
+
+
+describe('normalizeTitle', () => {
+  it('strips seniority and punctuation', () => {
+    expect(normalizeTitle('Senior Software Engineer')).toBe('software engineer');
+    expect(normalizeTitle('Staff  Principal Engineer')).toBe('engineer');
+    expect(normalizeTitle('SRE')).toBe('sre');
+    expect(normalizeTitle(undefined)).toBe('');
+  });
+});
+
+describe('suggestProfessions', () => {
+  const prof = (name: string, displayName: string): OrgGroup => ({ name, displayName, type: 'profession', parent: 'org' });
+  const groups: OrgGroup[] = [g('t'), prof('swe', 'Software Engineer'), prof('devops', 'DevOps Engineer')];
+  const users = [
+    u('me', { title: 'Senior Software Engineer' }),
+    u('a', { title: 'Software Engineer' }), u('b', { title: 'SRE' }), u('c', { title: 'SRE' }),
+    u('sre', { title: 'SRE' }),
+  ];
+  const memberships = [
+    m('a', 'swe'), m('b', 'devops'), m('c', 'devops'),
+    m('me', 't'), m('b', 't'),
+  ];
+
+  it('matches on title, then on others with the same title, then on teammates', () => {
+    const r = suggestProfessions({ user: users[0], users, groups, memberships });
+    expect(r[0]).toMatchObject({ profession: 'swe' });
+    expect(r[0].reasons[0]).toMatch(/job title/);
+    // devops only appears through teammate b
+    expect(r.find(x => x.profession === 'devops')?.reasons.join()).toMatch(/teammate/);
+  });
+
+  it('learns from data when the title does not name the profession', () => {
+    const r = suggestProfessions({ user: users[4], users, groups, memberships });
+    expect(r[0].profession).toBe('devops');
+    expect(r[0].reasons.join()).toMatch(/2 others titled "SRE" are DevOps Engineer/);
+  });
+
+  it('suggests nothing to someone who already has or awaits a profession', () => {
+    expect(suggestProfessions({ user: users[0], users, groups, memberships: [...memberships, m('me', 'swe', 'pending')] })).toEqual([]);
   });
 });

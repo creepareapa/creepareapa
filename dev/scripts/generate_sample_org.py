@@ -145,6 +145,54 @@ def structure():
             if m_["user"] == p["sam"]:
                 m_["allocation"] = 70
         add(p["sam"], other, "member", 30, False)
+    # ---- professions: cross-cutting disciplines, one per person, decided by a head ----
+    PROF_OF_TITLE = {
+        "Software Engineer": "software-engineer", "Senior Software Engineer": "software-engineer",
+        "SRE": "devops-engineer", "QA Engineer": "qa-engineer",
+        "Product Manager": "product-manager", "Business Analyst": "business-analyst",
+        "Designer": "designer", "UX Researcher": "ux-researcher",
+        "Analyst": "operations-specialist", "Specialist": "operations-specialist",
+        "Coordinator": "operations-specialist",
+    }
+    PROF_NAME = {
+        "software-engineer": "Software Engineer", "devops-engineer": "DevOps Engineer",
+        "qa-engineer": "QA Engineer", "product-manager": "Product Manager",
+        "business-analyst": "Business Analyst", "designer": "Designer",
+        "ux-researcher": "UX Researcher", "operations-specialist": "Operations Specialist",
+        "engineering-manager": "Engineering Manager", "team-lead": "Team Lead", "executive": "Executive",
+    }
+
+    def profession_of(p):
+        t = p["title"]
+        if t in PROF_OF_TITLE:
+            return PROF_OF_TITLE[t]
+        if t.endswith("Engineering Manager"):
+            return "engineering-manager"
+        if t.endswith(" Lead"):
+            return "team-lead"
+        return "executive"  # CEO and VPs
+
+    for slug_, display in PROF_NAME.items():
+        groups.append(dict(name=slug_, type="profession", parent="example-co", displayName=display))
+
+    enabled = [p for p in people if p["enabled"]]
+    skip = unassigned | {x["sam"] for x in rnd.sample([p for p in reports if p["enabled"] and p["sam"] not in unassigned], 2)}
+    heads = {}
+    for p in enabled:
+        if p["sam"] not in skip:  # heads are established people, never new joiners
+            heads.setdefault(profession_of(p), p["sam"])
+    for p in enabled:
+        if p["sam"] in skip:
+            continue  # new joiners and two people nobody has classified yet
+        prof = profession_of(p)
+        # one SRE filed under Software Engineer, to give the title/profession drift check something to find
+        if p["title"] == "SRE" and p["sam"] == next(x["sam"] for x in enabled if x["title"] == "SRE" and heads[profession_of(x)] != x["sam"]):
+            prof = "software-engineer"
+        role = "lead" if heads[prof] == p["sam"] else "member"
+        ms.append(dict(user=p["sam"], team=prof, role=role, allocation=0, primary=False))
+    for prof, sam in heads.items():
+        if not any(m_["user"] == sam and m_["team"] == prof for m_ in ms):
+            ms.append(dict(user=sam, team=prof, role="lead", allocation=0, primary=False))
     return dict(groups=groups, memberships=ms)
 
 

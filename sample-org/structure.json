@@ -172,6 +172,72 @@
       "type": "team",
       "parent": "operations-finance",
       "displayName": "Finance Team"
+    },
+    {
+      "name": "software-engineer",
+      "type": "profession",
+      "parent": "example-co",
+      "displayName": "Software Engineer"
+    },
+    {
+      "name": "devops-engineer",
+      "type": "profession",
+      "parent": "example-co",
+      "displayName": "DevOps Engineer"
+    },
+    {
+      "name": "qa-engineer",
+      "type": "profession",
+      "parent": "example-co",
+      "displayName": "QA Engineer"
+    },
+    {
+      "name": "product-manager",
+      "type": "profession",
+      "parent": "example-co",
+      "displayName": "Product Manager"
+    },
+    {
+      "name": "business-analyst",
+      "type": "profession",
+      "parent": "example-co",
+      "displayName": "Business Analyst"
+    },
+    {
+      "name": "designer",
+      "type": "profession",
+      "parent": "example-co",
+      "displayName": "Designer"
+    },
+    {
+      "name": "ux-researcher",
+      "type": "profession",
+      "parent": "example-co",
+      "displayName": "UX Researcher"
+    },
+    {
+      "name": "operations-specialist",
+      "type": "profession",
+      "parent": "example-co",
+      "displayName": "Operations Specialist"
+    },
+    {
+      "name": "engineering-manager",
+      "type": "profession",
+      "parent": "example-co",
+      "displayName": "Engineering Manager"
+    },
+    {
+      "name": "team-lead",
+      "type": "profession",
+      "parent": "example-co",
+      "displayName": "Team Lead"
+    },
+    {
+      "name": "executive",
+      "type": "profession",
+      "parent": "example-co",
+      "displayName": "Executive"
     }
   ],
   "memberships": [
@@ -1048,6 +1114,804 @@
       "team": "engineering-mobile-team",
       "role": "member",
       "allocation": 30,
+      "primary": false
+    },
+    {
+      "user": "cadler",
+      "team": "executive",
+      "role": "lead",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "ihill",
+      "team": "executive",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "gevans",
+      "team": "engineering-manager",
+      "role": "lead",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "aadler",
+      "team": "qa-engineer",
+      "role": "lead",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "fhill",
+      "team": "software-engineer",
+      "role": "lead",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "gortiz",
+      "team": "qa-engineer",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "ayoung",
+      "team": "devops-engineer",
+      "role": "lead",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "nkhan",
+      "team": "software-engineer",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "dgarcia",
+      "team": "software-engineer",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "cchen",
+      "team": "devops-engineer",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "clopez",
+      "team": "qa-engineer",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "yito",
+      "team": "devops-engineer",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "axu",
+      "team": "engineering-manager",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "mchen",
+      "team": "software-engineer",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "zlopez",
+      "team": "devops-engineer",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "bbaker",
+      "team": "software-engineer",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "jchen",
+      "team": "software-engineer",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "cmeyer",
+      "team": "software-engineer",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "pusman",
+      "team": "devops-engineer",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "elopez",
+      "team": "devops-engineer",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "fvega",
+      "team": "devops-engineer",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "btran",
+      "team": "devops-engineer",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "ereyes",
+      "team": "engineering-manager",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "eortiz",
+      "team": "software-engineer",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "iusman",
+      "team": "qa-engineer",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "kyoung",
+      "team": "software-engineer",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "gbaker",
+      "team": "software-engineer",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "mito",
+      "team": "devops-engineer",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "fsingh",
+      "team": "software-engineer",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "fusman",
+      "team": "devops-engineer",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "musman",
+      "team": "qa-engineer",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "dito",
+      "team": "qa-engineer",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "hxu",
+      "team": "software-engineer",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "xnash",
+      "team": "devops-engineer",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "dquist",
+      "team": "software-engineer",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "byoung",
+      "team": "qa-engineer",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "cevans",
+      "team": "software-engineer",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "ntran",
+      "team": "software-engineer",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "mmeyer",
+      "team": "software-engineer",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "tito",
+      "team": "qa-engineer",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "cvega",
+      "team": "software-engineer",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "kdiaz",
+      "team": "devops-engineer",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "jnash",
+      "team": "engineering-manager",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "iquist",
+      "team": "qa-engineer",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "sdiaz",
+      "team": "software-engineer",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "stran",
+      "team": "devops-engineer",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "uyoung",
+      "team": "software-engineer",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "ykhan",
+      "team": "software-engineer",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "adiaz",
+      "team": "qa-engineer",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "lzhou",
+      "team": "executive",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "jhill",
+      "team": "team-lead",
+      "role": "lead",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "rchen",
+      "team": "product-manager",
+      "role": "lead",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "dvega",
+      "team": "product-manager",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "vfox",
+      "team": "business-analyst",
+      "role": "lead",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "ttran",
+      "team": "business-analyst",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "fwong",
+      "team": "team-lead",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "lortiz",
+      "team": "business-analyst",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "chill",
+      "team": "business-analyst",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "bkhan",
+      "team": "product-manager",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "xreyes",
+      "team": "product-manager",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "xhill",
+      "team": "product-manager",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "bwong",
+      "team": "product-manager",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "gchen",
+      "team": "product-manager",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "kchen",
+      "team": "product-manager",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "shill",
+      "team": "executive",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "ivega",
+      "team": "team-lead",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "uevans",
+      "team": "designer",
+      "role": "lead",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "hzhou",
+      "team": "ux-researcher",
+      "role": "lead",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "ngarcia",
+      "team": "ux-researcher",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "nlopez",
+      "team": "designer",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "nortiz",
+      "team": "ux-researcher",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "cbaker",
+      "team": "designer",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "kzhou",
+      "team": "ux-researcher",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "hgarcia",
+      "team": "designer",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "uortiz",
+      "team": "designer",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "dnash",
+      "team": "team-lead",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "phill",
+      "team": "ux-researcher",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "ozhou",
+      "team": "designer",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "ausman",
+      "team": "designer",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "hfox",
+      "team": "designer",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "rpatel",
+      "team": "ux-researcher",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "mbaker",
+      "team": "designer",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "madler",
+      "team": "designer",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "pjones",
+      "team": "executive",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "nwong",
+      "team": "team-lead",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "revans",
+      "team": "operations-specialist",
+      "role": "lead",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "jgarcia",
+      "team": "operations-specialist",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "kbaker",
+      "team": "operations-specialist",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "xpatel",
+      "team": "operations-specialist",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "tfox",
+      "team": "operations-specialist",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "schen",
+      "team": "operations-specialist",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "bvega",
+      "team": "operations-specialist",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "mdiaz",
+      "team": "operations-specialist",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "hsingh",
+      "team": "operations-specialist",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "atran",
+      "team": "operations-specialist",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "bnash",
+      "team": "team-lead",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "wquist",
+      "team": "operations-specialist",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "igarcia",
+      "team": "operations-specialist",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "khill",
+      "team": "operations-specialist",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "mevans",
+      "team": "operations-specialist",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "badler",
+      "team": "operations-specialist",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "zsingh",
+      "team": "operations-specialist",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "breyes",
+      "team": "operations-specialist",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "sito",
+      "team": "operations-specialist",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "lchen",
+      "team": "operations-specialist",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "ljones",
+      "team": "operations-specialist",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "uwong",
+      "team": "team-lead",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "vjones",
+      "team": "operations-specialist",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "idiaz",
+      "team": "operations-specialist",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "vevans",
+      "team": "operations-specialist",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "jtran",
+      "team": "operations-specialist",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "kgarcia",
+      "team": "operations-specialist",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "rito",
+      "team": "operations-specialist",
+      "role": "member",
+      "allocation": 0,
+      "primary": false
+    },
+    {
+      "user": "busman",
+      "team": "operations-specialist",
+      "role": "member",
+      "allocation": 0,
       "primary": false
     }
   ]

@@ -12,7 +12,12 @@ export const GROUP_TYPES: OrgGroupType[] = [
   'product',
   'team',
   'guild',
+  'profession',
+  'profession-family',
 ];
+
+/** Groups whose members are decided by a head, not by time allocation. */
+export const isProfessionType = (t: OrgGroupType) => t === 'profession';
 export const ROLES: MemberRole[] = ['member', 'lead', 'product-owner'];
 
 export type MembershipStatus = 'active' | 'pending';
@@ -58,4 +63,19 @@ export interface AuditEntry {
   subject: string;
   team?: string;
   details?: unknown;
+}
+
+/** A request for a new team, awaiting a decision by a lead of its parent. */
+export interface GroupRequest {
+  id: number;
+  name: string;
+  displayName: string;
+  description?: string;
+  parent: string;
+  proposedLead: string;
+  reason?: string;
+  requestedBy: string;
+  status: 'pending' | 'approved' | 'rejected';
+  decidedBy?: string;
+  createdAt?: string;
 }

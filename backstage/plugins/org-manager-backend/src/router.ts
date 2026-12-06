@@ -38,6 +38,24 @@ const schemas = {
     primary: z.boolean().optional(),
   }),
   request: z.object({ team: name, allocation: allocation.optional() }),
+  team: z.object({
+    name,
+    displayName: z.string().min(1).max(200).optional(),
+    description: z.string().max(2000).optional(),
+    parent: name,
+    lead: name,
+    members: z.array(name).max(100).optional(),
+  }),
+  teamRequest: z.object({
+    name,
+    displayName: z.string().min(1).max(200),
+    description: z.string().max(2000).optional(),
+    parent: name,
+    proposedLead: name,
+    reason: z.string().max(2000).optional(),
+  }),
+  professionRequest: z.object({ user: name.optional() }),
+  move: z.object({ user: name }),
 };
 
 function parse<T extends z.ZodTypeAny>(schema: T, body: unknown): z.infer<T> {
@@ -141,6 +159,34 @@ export function createRouter(deps: {
   router.post('/requests', async (req, res) => {
     const b = parse(schemas.request, req.body);
     res.status(201).json(await service.requestJoin(await actor(req), b.team, b.allocation));
+  });
+
+  router.post('/teams', async (req, res) => {
+    await service.createTeam(await actor(req), parse(schemas.team, req.body));
+    res.status(201).end();
+  });
+  router.post('/team-requests', async (req, res) => {
+    res.status(201).json(await service.requestTeam(await actor(req), parse(schemas.teamRequest, req.body)));
+  });
+  router.post('/team-requests/:id/approve', async (req, res) => {
+    await service.approveTeamRequest(await actor(req), id(req));
+    res.status(204).end();
+  });
+  router.post('/team-requests/:id/reject', async (req, res) => {
+    await service.rejectTeamRequest(await actor(req), id(req));
+    res.status(204).end();
+  });
+  router.post('/groups/:name/archive', async (req, res) => {
+    await service.archiveGroup(await actor(req), req.params.name);
+    res.status(204).end();
+  });
+  router.post('/professions/:name/requests', async (req, res) => {
+    const b = parse(schemas.professionRequest, req.body ?? {});
+    res.status(201).json(await service.requestProfession(await actor(req), req.params.name, b.user));
+  });
+  router.post('/professions/:name/move', async (req, res) => {
+    await service.moveProfession(await actor(req), parse(schemas.move, req.body).user, req.params.name);
+    res.status(204).end();
   });
 
   return router;

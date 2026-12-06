@@ -4,7 +4,10 @@ export type OrgGroupType =
   | 'product-group'
   | 'product'
   | 'team'
-  | 'guild';
+  | 'guild'
+  /** Cross-cutting discipline (Software Engineer, DevOps, ...); one per person, decided by its head. */
+  | 'profession'
+  | 'profession-family';
 
 export type MemberRole = 'member' | 'lead' | 'product-owner';
 
@@ -16,6 +19,8 @@ export interface OrgGroup {
   description?: string;
   /** Name of the parent group, absent only for the root. */
   parent?: string;
+  /** Retired: kept for history and ownership refs, no members, hidden from pickers. */
+  archived?: boolean;
 }
 
 /** A person's membership of a group. A person may have many; one is primary. */
@@ -66,6 +71,9 @@ export const ORG_ANNOTATIONS = {
   /** "true" | "false" - whether the account is enabled in the directory. */
   adEnabled: 'orgmanager.io/ad-enabled',
   primaryTeam: 'orgmanager.io/primary-team',
+  /** Name of the person's profession group. */
+  profession: 'orgmanager.io/profession',
+  archived: 'orgmanager.io/archived',
   /** JSON: [{team, role, allocation, primary}] of active memberships. */
   memberships: 'orgmanager.io/memberships',
   /** Comma separated user refs of a team's leads. */

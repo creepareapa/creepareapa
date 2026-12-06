@@ -18,7 +18,9 @@ export function NoTeamBanner() {
   useEffect(() => {
     let live = true;
     client.getSuggestions().then(
-      s => live && setShow(!s.member && !(s.pendingTeams?.length)),
+      s => live && setShow(
+        (!s.member && !s.pendingTeams?.length) || (!s.hasProfession && !s.pendingProfession),
+      ),
       () => undefined, // not signed in yet / service down: stay quiet
     );
     return () => { live = false; };
@@ -29,11 +31,11 @@ export function NoTeamBanner() {
   return (
     <Paper elevation={6} data-testid="no-team-banner"
       style={{ position: 'fixed', right: 24, bottom: 24, zIndex: 1300, padding: 16, maxWidth: 360 }}>
-      <Typography variant="subtitle1"><strong>You are not on a team yet</strong></Typography>
+      <Typography variant="subtitle1"><strong>Finish setting up your profile</strong></Typography>
       <Typography variant="body2" color="textSecondary" gutterBottom>
-        It takes a minute. We will suggest teams based on your manager and department.
+        Pick your team and your profession. It takes a minute and we will suggest answers.
       </Typography>
-      <LinkButton to="/org-manager/choose-team" color="primary" variant="contained" size="small">Choose your team</LinkButton>
+      <LinkButton to="/org-manager/choose-team" color="primary" variant="contained" size="small">Get started</LinkButton>
       <Button size="small" onClick={() => { sessionStorage.setItem('org-banner-dismissed', '1'); setDismissed(true); }}>Later</Button>
     </Paper>
   );

@@ -30,7 +30,8 @@ Create `backstage/app-config.local.yaml` (gitignored) to sign in as a chosen sam
     auth:
       providers:
         guest:
-          userEntityRef: user:default/cadler    # CEO = org admin. Try uchen (new joiner), gevans (Platform lead)
+          userEntityRef: user:default/cadler    # CEO = org admin. Try dlopez (new joiner), gevans (Platform team lead),
+          # ihill (Engineering group lead: creates teams directly), fhill (head of Software Engineer)
 
 and, to keep changes across restarts, give the backend a file database:
 
@@ -46,3 +47,13 @@ is the source of truth and the seed file is ignored.
 
 `/org-manager` (tree, requests waiting for you), `/org-manager/groups/<name>` (members, approvals, activity),
 `/org-manager/choose-team` (suggestions for people with no team; a banner links there from anywhere).
+
+### Teams and professions
+
+- **New team**: leads of a product (or of anything above it) and admins create a team directly from the product
+  page; it always starts with a lead. Everyone else uses "Request a new team" and the product's lead approves.
+  Teams with history are retired, not deleted.
+- **Professions** (`/org-manager/professions/<name>`, or the Professions tab): one per person, decided only by the
+  head of the profession. A person, their manager or a team lead may *propose* one; team leads cannot assign it.
+  Team and product pages show the profession breakdown ("3 DevOps Engineer, 2 Software Engineer").
+- Sample data plants: 3 joiners with no team, 4 people with no profession, one SRE filed under Software Engineer.

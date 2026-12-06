@@ -30,6 +30,9 @@ async function setup() {
   });
   const m = (user: string, team: string, role: any = 'member', primary = true) =>
     ({ user, team, role, allocation: 100, primary });
+  // professions carry no allocation and no primary flag
+  const pm = (user: string, team: string, role: any = 'member') =>
+    ({ user, team, role, allocation: 0, primary: false });
   await service.seed({
     groups: [
       { name: 'acme', type: 'organization' },
@@ -37,10 +40,13 @@ async function setup() {
       { name: 'prod', type: 'product', parent: 'grp' },
       { name: 't1', type: 'team', parent: 'prod' },
       { name: 't2', type: 'team', parent: 'prod' },
+      { name: 'swe', type: 'profession', parent: 'acme', displayName: 'Software Engineer' },
+      { name: 'devops', type: 'profession', parent: 'acme', displayName: 'DevOps Engineer' },
     ],
     memberships: [
       m('ceo', 'acme', 'lead'), m('vp', 'grp', 'lead'), m('lead1', 't1', 'lead'),
       m('alice', 't1'),
+      pm('carol', 'swe', 'lead'), pm('eve', 'devops', 'lead'),
     ],
   });
   changes.length = 0;
@@ -102,11 +108,11 @@ describe('OrgService', () => {
       const { service } = await setup();
       const req = await service.requestJoin('eve', 't1');
       expect(req.status).toBe('pending');
-      expect((await service.getComposerStructure()).memberships.some(m => m.user === 'eve')).toBe(false);
+      expect((await service.getComposerStructure()).memberships.some(m => m.user === 'eve' && m.team === 't1')).toBe(false);
 
       await expect(service.approve('carol', req.id)).rejects.toThrow(/lead/);
       await service.approve('lead1', req.id);
-      const live = (await service.getComposerStructure()).memberships.find(m => m.user === 'eve');
+      const live = (await service.getComposerStructure()).memberships.find(m => m.user === 'eve' && m.team === 't1');
       expect(live).toMatchObject({ team: 't1', primary: true });
     });
 
@@ -158,16 +164,23 @@ describe('OrgService', () => {
     it('validates names, parents and hierarchy', async () => {
       const { service } = await setup();
       await expect(service.createGroup('vp', { name: 'Bad Name', type: 'team', parent: 'prod' })).rejects.toThrow(/lowercase/);
-      await expect(service.createGroup('vp', { name: 'x', type: 'team' })).rejects.toThrow(/parent/);
-      await expect(service.createGroup('vp', { name: 'x', type: 'team', parent: 't1' })).rejects.toThrow(/teams cannot/);
-      await expect(service.createGroup('vp', { name: 't1', type: 'team', parent: 'prod' })).rejects.toThrow(/exists/);
-      await service.createGroup('vp', { name: 't3', type: 'team', parent: 'prod', displayName: 'T3' });
+      await expect(service.createGroup('vp', { name: 'x', type: 'product' })).rejects.toThrow(/parent/);
+      await expect(service.createGroup('vp', { name: 'x', type: 'product', parent: 't1' })).rejects.toThrow(/cannot contain/);
+      await expect(service.createGroup('vp', { name: 'prod', type: 'product', parent: 'grp' })).rejects.toThrow(/exists/);
+      await service.createGroup('vp', { name: 'prod2', type: 'product', parent: 'grp', displayName: 'Prod 2' });
+    });
+
+    it('refuses to create a leaderless team through the generic path', async () => {
+      const { service } = await setup();
+      await expect(
+        service.createGroup('vp', { name: 't3', type: 'team', parent: 'prod' }),
+      ).rejects.toThrow(/new-team flow/);
     });
 
     it('scopes structure rights to the lead\'s own subtree', async () => {
       const { service } = await setup();
-      await expect(service.createGroup('lead1', { name: 't4', type: 'team', parent: 'prod' })).rejects.toThrow(/lead of the parent/);
-      await expect(service.createGroup('eve', { name: 't4', type: 'team', parent: 'prod' })).rejects.toThrow();
+      await expect(service.createGroup('lead1', { name: 'p4', type: 'product', parent: 'grp' })).rejects.toThrow(/lead of the parent/);
+      await expect(service.createGroup('eve', { name: 'p4', type: 'product', parent: 'grp' })).rejects.toThrow();
     });
 
     it('refuses to move a group under itself or delete a non-empty one', async () => {
@@ -185,5 +198,133 @@ describe('OrgService', () => {
     expect(s.teams[0]).toMatchObject({ team: 't1' });
     expect(s.teams[0].reasons[0]).toMatch(/manager/);
     expect(s.member).toBe(false);
+  });
+});
+
+
+describe('OrgService professions', () => {
+  it('lets only the head decide, not team leads or line managers', async () => {
+    const { service } = await setup();
+    await expect(service.addMember('lead1', { user: 'alice', team: 'swe' })).rejects.toThrow(/lead|manager/);
+    await expect(service.addMember('vp', { user: 'alice', team: 'devops' })).rejects.toThrow(/lead|manager/);
+    const added = await service.addMember('carol', { user: 'alice', team: 'swe' });
+    expect(added).toMatchObject({ allocation: 0, primary: false });
+  });
+
+  it('allows exactly one profession per person; a head can move them', async () => {
+    const { service } = await setup();
+    await service.addMember('carol', { user: 'alice', team: 'swe' });
+    await expect(service.addMember('eve', { user: 'alice', team: 'devops' })).rejects.toThrow(/already has the profession/);
+    await service.moveProfession('eve', 'alice', 'devops');
+    const live = (await service.getComposerStructure()).memberships.filter(x => x.user === 'alice');
+    expect(live.map(x => x.team).sort()).toEqual(['devops', 't1']);
+    await expect(service.moveProfession('carol', 'alice', 'swe')).resolves.toBeUndefined(); // carol heads swe
+    await expect(service.moveProfession('lead1', 'alice', 'devops')).rejects.toThrow(/head/);
+  });
+
+  it('keeps professions out of allocation and primary-team logic', async () => {
+    const { service } = await setup();
+    await service.addMember('carol', { user: 'alice', team: 'swe' });
+    const view = await service.getView('ceo');
+    const alice = view.memberships.filter(x => x.user === 'alice');
+    expect(alice.filter(x => x.primary).map(x => x.team)).toEqual(['t1']);
+    // joining a second team gets the remaining 0%, unaffected by the profession row
+    const b = await service.addMember('lead1', { user: 'bob', team: 't1' });
+    expect(b).toMatchObject({ allocation: 100, primary: true });
+  });
+
+  it('lets a person, their manager or their team lead propose, and only the head approve', async () => {
+    const { service } = await setup();
+    const own = await service.requestProfession('alice', 'swe');
+    expect(own.status).toBe('pending');
+    await expect(service.approve('lead1', own.id)).rejects.toThrow(/lead/); // team lead cannot approve
+    await service.approve('carol', own.id);
+    expect((await service.getComposerStructure()).memberships.some(x => x.user === 'alice' && x.team === 'swe')).toBe(true);
+
+    await service.requestProfession('lead1', 'devops', 'bob'); // manager proposes for a report
+    await expect(service.requestProfession('vp', 'devops', 'lead1')).resolves.toBeDefined(); // vp manages lead1
+    await expect(service.requestProfession('eve', 'swe', 'alice')).rejects.toThrow(/propose|already/);
+  });
+
+  it('refuses a second pending or active profession and allocation edits on one', async () => {
+    const { service } = await setup();
+    await service.requestProfession('alice', 'swe');
+    await expect(service.requestProfession('alice', 'devops')).rejects.toThrow(/already waiting/);
+    const row = (await service.getView('carol')).pending.find(x => x.user === 'alice')!;
+    await service.approve('carol', row.id);
+    await expect(service.updateMember('carol', row.id, { allocation: 50 })).rejects.toThrow(/no allocation/);
+  });
+});
+
+describe('OrgService team creation', () => {
+  it('creates a team with its lead and members in one step', async () => {
+    const { service, changes } = await setup();
+    await service.createTeam('vp', {
+      name: 'team-new', displayName: 'New Team', parent: 'prod', lead: 'bob', members: ['eve', 'bob'],
+    });
+    const view = await service.getView('ceo');
+    expect(view.groups.find(g => g.name === 'team-new')).toMatchObject({ type: 'team', parent: 'prod' });
+    const ms = view.memberships.filter(x => x.team === 'team-new');
+    expect(ms.map(x => `${x.user}:${x.role}`).sort()).toEqual(['bob:lead', 'eve:member']);
+    expect(changes).toContain('team.create');
+  });
+
+  it('validates before writing anything', async () => {
+    const { service } = await setup();
+    await expect(service.createTeam('vp', { name: 'tx', parent: 'prod', lead: 'dave' })).rejects.toThrow(/disabled/);
+    await expect(service.createTeam('vp', { name: 'tx', parent: 'prod', lead: 'bob', members: ['nobody'] })).rejects.toThrow(/directory/);
+    await expect(service.createTeam('vp', { name: 'tx', parent: 't1', lead: 'bob' })).rejects.toThrow(/product/);
+    await expect(service.createTeam('vp', { name: 't1', parent: 'prod', lead: 'bob' })).rejects.toThrow(/exists/);
+    expect((await service.getView('ceo')).groups.some(g => g.name === 'tx')).toBe(false);
+  });
+
+  it('is limited to leads of the product or above', async () => {
+    const { service } = await setup();
+    await expect(service.createTeam('lead1', { name: 'tx', parent: 'prod', lead: 'bob' })).rejects.toThrow(/request one/);
+    await expect(service.createTeam('eve', { name: 'tx', parent: 'prod', lead: 'bob' })).rejects.toThrow();
+  });
+
+  it('lets anyone request a team and the product lead decide', async () => {
+    const { service } = await setup();
+    const req = await service.requestTeam('alice', {
+      name: 'team-req', displayName: 'Requested', parent: 'prod', proposedLead: 'bob', reason: 'new squad',
+    });
+    await expect(service.approveTeamRequest('lead1', req.id)).rejects.toThrow(/lead of the product/);
+    await expect(service.requestTeam('eve', { name: 'team-req', displayName: 'X', parent: 'prod', proposedLead: 'bob' })).rejects.toThrow(/already waiting/);
+    expect((await service.getView('vp')).teamRequests).toHaveLength(1);
+    expect((await service.getView('carol')).teamRequests).toHaveLength(0); // unrelated people do not see it
+    await service.approveTeamRequest('vp', req.id);
+    const view = await service.getView('ceo');
+    expect(view.memberships.find(x => x.team === 'team-req')).toMatchObject({ user: 'bob', role: 'lead' });
+    await expect(service.approveTeamRequest('vp', req.id)).rejects.toThrow(/decided/);
+  });
+
+  it('lets the requester withdraw, and a lead decline', async () => {
+    const { service } = await setup();
+    const a = await service.requestTeam('alice', { name: 'ta', displayName: 'A', parent: 'prod', proposedLead: 'bob' });
+    await service.rejectTeamRequest('alice', a.id);
+    const b = await service.requestTeam('alice', { name: 'tb', displayName: 'B', parent: 'prod', proposedLead: 'bob' });
+    await expect(service.rejectTeamRequest('eve', b.id)).rejects.toThrow();
+    await service.rejectTeamRequest('vp', b.id);
+    expect((await service.getView('vp')).teamRequests).toHaveLength(0);
+  });
+});
+
+describe('OrgService archiving', () => {
+  it('ends memberships, keeps the group flagged, and blocks new members', async () => {
+    const { service } = await setup();
+    await expect(service.archiveGroup('lead1', 't1')).rejects.toThrow(/cannot archive/);
+    await service.archiveGroup('vp', 't1');
+    const structure = await service.getComposerStructure();
+    expect(structure.groups.find(g => g.name === 't1')?.archived).toBe(true);
+    expect(structure.memberships.some(x => x.team === 't1')).toBe(false);
+    await expect(service.addMember('vp', { user: 'bob', team: 't1' })).rejects.toThrow(/archived/);
+    await expect(service.requestJoin('bob', 't1')).rejects.toThrow(/archived/);
+    expect((await service.audit({ team: 't1' }))[0]).toMatchObject({ action: 'group.archive' });
+  });
+
+  it('refuses to archive a group that still contains live groups', async () => {
+    const { service } = await setup();
+    await expect(service.archiveGroup('ceo', 'prod')).rejects.toThrow(/first/);
   });
 });

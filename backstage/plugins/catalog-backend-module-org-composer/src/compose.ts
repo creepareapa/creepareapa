@@ -106,6 +106,9 @@ export function composeOrg(input: ComposeInput): ComposeResult {
 
   // ---- memberships ------------------------------------------------------
   const byUser = new Map<string, OrgMembership[]>();
+  const profByUser = new Map<string, OrgMembership[]>();
+  const isProfession = (name: string) => groups.get(name)?.type === 'profession';
+  const hasProfessions = [...groups.values()].some(g => g.type === 'profession');
   const leadsByTeam = new Map<string, string[]>();
   for (const m of input.structure.memberships) {
     const user = usersByName.get(m.user);
@@ -125,7 +128,8 @@ export function composeOrg(input: ComposeInput): ComposeResult {
         `"${m.user}" is disabled in the directory but still a member of "${m.team}".`);
       continue;
     }
-    byUser.set(m.user, [...(byUser.get(m.user) ?? []), m]);
+    const bucket = isProfession(m.team) ? profByUser : byUser;
+    bucket.set(m.user, [...(bucket.get(m.user) ?? []), m]);
     if (m.role === 'lead') {
       leadsByTeam.set(m.team, [...(leadsByTeam.get(m.team) ?? []), m.user]);
     }
@@ -145,6 +149,7 @@ export function composeOrg(input: ComposeInput): ComposeResult {
 
   const userEntities: UserEntity[] = input.users.map(u => {
     const ms = byUser.get(u.metadata.name) ?? [];
+    const profs = profByUser.get(u.metadata.name) ?? [];
     const annotations: Record<string, string> = { ...u.metadata.annotations };
     delete annotations[A.managerDn];
     const manager = resolveManager(u);
@@ -168,6 +173,14 @@ export function composeOrg(input: ComposeInput): ComposeResult {
         issue('warning', 'allocation-out-of-range', stringifyEntityRef(u),
           `"${u.metadata.name}" allocations sum to ${total}% across ${ms.length} team(s).`);
       }
+      if (profs.length > 1) {
+        issue('error', 'multiple-professions', stringifyEntityRef(u),
+          `"${u.metadata.name}" is in ${profs.length} professions (${profs.map(p => p.team).join(', ')}); expected one.`);
+      } else if (profs.length === 0 && hasProfessions) {
+        issue('warning', 'no-profession', stringifyEntityRef(u),
+          `"${u.metadata.name}" is enabled in the directory but has no profession.`);
+      }
+      if (profs[0]) annotations[A.profession] = profs[0].team;
       const primary = primaries[0];
       if (primary) annotations[A.primaryTeam] = primary.team;
       if (ms.length > 0) {
@@ -185,7 +198,7 @@ export function composeOrg(input: ComposeInput): ComposeResult {
     return {
       ...u,
       metadata: { ...u.metadata, annotations },
-      spec: { ...u.spec, memberOf: ms.map(m => m.team) },
+      spec: { ...u.spec, memberOf: [...ms, ...profs].map(m => m.team) },
     };
   });
 
@@ -193,13 +206,18 @@ export function composeOrg(input: ComposeInput): ComposeResult {
     const leads = (leadsByTeam.get(g.name) ?? []).map(n =>
       stringifyEntityRef(usersByName.get(n)!),
     );
-    if (g.type === 'team' && leads.length === 0) {
+    if (g.type === 'team' && !g.archived && leads.length === 0) {
       issue('warning', 'team-no-lead', `group:default/${g.name}`,
         `Team "${g.name}" has no lead.`);
+    }
+    if (g.type === 'profession' && !g.archived && leads.length === 0) {
+      issue('warning', 'profession-no-head', `group:default/${g.name}`,
+        `Profession "${g.name}" has no head.`);
     }
     const parent = parentOf.get(g.name);
     const annotations: Record<string, string> = {};
     if (leads.length) annotations[A.leads] = leads.join(',');
+    if (g.archived) annotations[A.archived] = 'true';
     return {
       apiVersion: 'backstage.io/v1alpha1',
       kind: 'Group',

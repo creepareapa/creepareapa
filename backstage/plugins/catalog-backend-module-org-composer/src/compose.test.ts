@@ -169,3 +169,67 @@ describe('composeOrg', () => {
     expect(codes(r)).toContain('manager-unresolved');
   });
 });
+
+describe('composeOrg professions', () => {
+  const pg: OrgGroup[] = [
+    ...groups,
+    { name: 'swe', type: 'profession', parent: 'acme' },
+    { name: 'devops', type: 'profession', parent: 'acme' },
+  ];
+  const prof = (u: string, p: string, role: any = 'member'): OrgMembership => ({
+    user: u, team: p, role, allocation: 0, primary: false,
+  });
+
+  it('keeps one profession per person apart from team logic', () => {
+    const r = composeOrg({
+      users: [user('ann')],
+      structure: {
+        groups: pg,
+        memberships: [m('ann', 'team-a', { role: 'lead' }), prof('ann', 'swe', 'lead')],
+      },
+    });
+    const ann = find(r, 'User', 'ann');
+    expect(ann.spec.memberOf).toEqual(['team-a', 'swe']);
+    expect(ann.metadata.annotations[A.profession]).toBe('swe');
+    expect(ann.metadata.annotations[A.primaryTeam]).toBe('team-a');
+    // allocation 0 on the profession must not trip the team allocation rule
+    expect(codes(r)).not.toContain('allocation-out-of-range');
+    expect(find(r, 'Group', 'swe').metadata.annotations[A.leads]).toBe('user:default/ann');
+  });
+
+  it('reports missing and multiple professions, and headless ones', () => {
+    const r = composeOrg({
+      users: [user('a'), user('b')],
+      structure: {
+        groups: pg,
+        memberships: [
+          m('a', 'team-a'), m('b', 'team-a'),
+          prof('b', 'swe'), prof('b', 'devops'),
+        ],
+      },
+    });
+    expect(codes(r)).toEqual(
+      expect.arrayContaining(['no-profession', 'multiple-professions', 'profession-no-head']),
+    );
+  });
+
+  it('does not ask for professions when none are defined', () => {
+    const r = composeOrg({
+      users: [user('a')],
+      structure: { groups, memberships: [m('a', 'team-a')] },
+    });
+    expect(codes(r)).not.toContain('no-profession');
+  });
+
+  it('marks archived groups and stops flagging them for missing leads', () => {
+    const r = composeOrg({
+      users: [user('a')],
+      structure: {
+        groups: [...groups.filter(g => g.name !== 'team-b'), { name: 'team-b', type: 'team', parent: 'checkout', archived: true }],
+        memberships: [m('a', 'team-a', { role: 'lead' })],
+      },
+    });
+    expect(find(r, 'Group', 'team-b').metadata.annotations[A.archived]).toBe('true');
+    expect(codes(r)).not.toContain('team-no-lead');
+  });
+});

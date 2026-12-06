@@ -10,7 +10,6 @@ const slug = (s: string) =>
 const TYPES: { value: GroupType; label: string }[] = [
   { value: 'product-group', label: 'Product group' },
   { value: 'product', label: 'Product' },
-  { value: 'team', label: 'Team' },
   { value: 'guild', label: 'Guild' },
 ];
 
@@ -20,7 +19,7 @@ export function GroupDialog({
   const [displayName, setDisplayName] = useState('');
   const [name, setName] = useState('');
   const [touched, setTouched] = useState(false);
-  const [type, setType] = useState<GroupType>('team');
+  const [type, setType] = useState<GroupType>('product');
   const [description, setDescription] = useState('');
   const id = touched ? name : slug(displayName);
   return (

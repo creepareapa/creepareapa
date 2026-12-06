@@ -5,7 +5,8 @@ import {
 } from '@backstage/frontend-plugin-api';
 
 export type Role = 'member' | 'lead' | 'product-owner';
-export type GroupType = 'organization' | 'product-group' | 'product' | 'team' | 'guild';
+export type GroupType =
+  | 'organization' | 'product-group' | 'product' | 'team' | 'guild' | 'profession' | 'profession-family';
 
 export interface Group {
   name: string;
@@ -13,6 +14,19 @@ export interface Group {
   displayName?: string;
   description?: string;
   parent?: string;
+  archived?: boolean;
+}
+
+export interface TeamRequest {
+  id: number;
+  name: string;
+  displayName: string;
+  description?: string;
+  parent: string;
+  proposedLead: string;
+  reason?: string;
+  requestedBy: string;
+  canDecide: boolean;
 }
 
 export interface Membership {
@@ -39,6 +53,7 @@ export interface OrgView {
   groups: Group[];
   memberships: Membership[];
   pending: Membership[];
+  teamRequests: TeamRequest[];
   people: Record<string, Person>;
   /** Per group: may the caller manage its members / structure? */
   canManage: Record<string, boolean>;
@@ -51,10 +66,27 @@ export interface Suggestion {
   reasons: string[];
 }
 
+export interface ProfessionSuggestion {
+  profession: string;
+  displayName: string;
+  score: number;
+  reasons: string[];
+}
+
 export interface Suggestions {
   member: boolean;
   pendingTeams?: string[];
   teams: Suggestion[];
+  hasProfession: boolean;
+  pendingProfession?: string;
+  professions: ProfessionSuggestion[];
+}
+
+export interface NewTeam {
+  name: string;
+  displayName: string;
+  description?: string;
+  parent: string;
 }
 
 export interface AuditEntry {
@@ -119,6 +151,17 @@ export class OrgManagerClient {
   removeMember = (id: number) => this.call<void>(`/memberships/${id}`, { method: 'DELETE' });
   approve = (id: number) => this.call<void>(`/memberships/${id}/approve`, { method: 'POST' });
   reject = (id: number) => this.call<void>(`/memberships/${id}/reject`, { method: 'POST' });
+  createTeam = (t: NewTeam & { lead: string; members?: string[] }) =>
+    this.call<void>('/teams', { method: 'POST', body: t });
+  requestTeam = (t: NewTeam & { proposedLead: string; reason?: string }) =>
+    this.call<unknown>('/team-requests', { method: 'POST', body: t });
+  approveTeamRequest = (id: number) => this.call<void>(`/team-requests/${id}/approve`, { method: 'POST' });
+  rejectTeamRequest = (id: number) => this.call<void>(`/team-requests/${id}/reject`, { method: 'POST' });
+  archiveGroup = (name: string) => this.call<void>(`/groups/${name}/archive`, { method: 'POST' });
+  requestProfession = (profession: string, user?: string) =>
+    this.call<Membership>(`/professions/${profession}/requests`, { method: 'POST', body: user ? { user } : {} });
+  moveProfession = (profession: string, user: string) =>
+    this.call<void>(`/professions/${profession}/move`, { method: 'POST', body: { user } });
   requestJoin = (team: string, allocation?: number) =>
     this.call<Membership>('/requests', { method: 'POST', body: { team, allocation } });
 }

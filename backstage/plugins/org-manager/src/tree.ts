@@ -59,3 +59,53 @@ export function lineage(groups: Group[], name: string): Group[] {
   }
   return out;
 }
+
+export function isProfessionType(t: Group['type']): boolean {
+  return t === 'profession' || t === 'profession-family';
+}
+
+/** Every group at or beneath `name`, itself included. Cycle-safe. */
+export function descendantNames(groups: Group[], name: string): Set<string> {
+  const out = new Set([name]);
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const g of groups) {
+      if (g.parent && out.has(g.parent) && !out.has(g.name)) {
+        out.add(g.name);
+        grew = true;
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * "3 DevOps, 2 Software Engineers": how many distinct people beneath `name`
+ * hold each profession, plus how many hold none. Largest first.
+ */
+export function professionBreakdown(
+  groups: Group[],
+  memberships: Membership[],
+  name: string,
+): { counts: { profession: string; people: number }[]; unclassified: number } {
+  const inScope = descendantNames(groups, name);
+  const types = new Map(groups.map(g => [g.name, g.type]));
+  const people = new Set(
+    memberships.filter(m => inScope.has(m.team) && !isProfessionType(types.get(m.team)!)).map(m => m.user),
+  );
+  const held = new Map<string, string>();
+  for (const m of memberships) {
+    if (types.get(m.team) === 'profession') held.set(m.user, m.team);
+  }
+  const tally = new Map<string, number>();
+  let unclassified = 0;
+  for (const u of people) {
+    const p = held.get(u);
+    if (p) tally.set(p, (tally.get(p) ?? 0) + 1);
+    else unclassified += 1;
+  }
+  const counts = [...tally]
+    .map(([profession, n]) => ({ profession, people: n }))
+    .sort((a, b) => b.people - a.people || a.profession.localeCompare(b.profession));
+  return { counts, unclassified };
+}

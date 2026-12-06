@@ -10,15 +10,17 @@ import {
   canApprove,
   canManageMembers,
   canManageStructure,
+  canRequestProfession,
   isAdmin,
   leadsGroup,
   lineage,
 } from './authz';
 import { FactsProvider } from './catalogFacts';
 import { OrgStore, isLive } from './store';
-import { suggestTeams } from './suggestions';
+import { suggestProfessions, suggestTeams } from './suggestions';
 import {
   GROUP_TYPES,
+  GroupRequest,
   Membership,
   MemberRole,
   OrgGroup,
@@ -36,6 +38,8 @@ export interface ServiceOptions {
   /** Called after every committed change so the catalog can re-sync promptly. */
   onChange(reason: string): Promise<void> | void;
 }
+
+const isProfGroup = (ctx: AuthzContext, name: string) => ctx.groups.get(name)?.type === 'profession';
 
 function validateAllocation(n: unknown): number {
   if (typeof n !== 'number' || !Number.isInteger(n) || n < 0 || n > 100) {
@@ -100,12 +104,22 @@ export class OrgService {
     const canManage = Object.fromEntries(
       groups.map(g => [g.name, leadsGroup(ctx, actor, g.name)]),
     );
+    const requests = (await this.o.store.listPendingGroupRequests())
+      .filter(r => r.requestedBy === actor || canManageStructure(ctx, actor, r.parent))
+      .map(r => ({ ...r, canDecide: canManageStructure(ctx, actor, r.parent) }));
+    for (const r of requests) {
+      for (const u of [r.requestedBy, r.proposedLead]) {
+        const f = users.find(x => x.name === u);
+        if (f && !people[u]) people[u] = { displayName: f.displayName, title: f.title, department: f.department };
+      }
+    }
     return {
       me: actor,
       admin: isAdmin(ctx, actor),
       groups,
       memberships: live,
       pending: open.filter(m => m.status === 'pending'),
+      teamRequests: requests,
       people,
       canManage,
     };
@@ -139,12 +153,19 @@ export class OrgService {
       this.o.facts.listUsers(),
       this.context(),
     ]);
-    if (!user) return { member: false, teams: [] };
+    if (!user) return { member: false, hasProfession: false, teams: [], professions: [] };
+    const ctxGroups = new Map(groups.map(g => [g.name, g]));
+    const isProf = (t: string) => ctxGroups.get(t)?.type === 'profession';
     const mine = open.filter(m => m.user === actor && (m.status === 'pending' || isLive(m)));
+    const teamMine = mine.filter(m => !isProf(m.team));
+    const profMine = mine.filter(m => isProf(m.team));
     return {
-      member: mine.some(m => m.status === 'active'),
-      pendingTeams: mine.filter(m => m.status === 'pending').map(m => m.team),
-      teams: suggestTeams({ user, users, groups, memberships: open }),
+      member: teamMine.some(m => m.status === 'active'),
+      pendingTeams: teamMine.filter(m => m.status === 'pending').map(m => m.team),
+      teams: suggestTeams({ user, users, groups, memberships: open.filter(m => !isProf(m.team)) }),
+      hasProfession: profMine.some(m => m.status === 'active'),
+      pendingProfession: profMine.find(m => m.status === 'pending')?.team,
+      professions: suggestProfessions({ user, users, groups, memberships: open }),
     };
   }
 
@@ -175,6 +196,9 @@ export class OrgService {
     if (!GROUP_TYPES.includes(g.type)) {
       throw new InputError(`type must be one of ${GROUP_TYPES.join(', ')}`);
     }
+    if (g.type === 'team') {
+      throw new InputError('create teams with the new-team flow so they always start with a lead');
+    }
     const { ctx } = await this.context();
     const empty = ctx.groups.size === 0;
     if (g.type === 'organization' ? !!g.parent : !g.parent) {
@@ -187,7 +211,17 @@ export class OrgService {
     if (g.parent) {
       const parent = ctx.groups.get(g.parent);
       if (!parent) throw new NotFoundError(`parent "${g.parent}" does not exist`);
-      if (parent.type === 'team') throw new InputError('teams cannot contain other groups');
+      if (parent.type === 'team' || parent.type === 'profession') {
+        throw new InputError(`a ${parent.type} cannot contain other groups`);
+      }
+      if (parent.archived) throw new InputError('the parent group is archived');
+      const fam = g.type === 'profession' || g.type === 'profession-family';
+      if (fam && parent.type !== 'organization' && parent.type !== 'profession-family') {
+        throw new InputError('professions live directly under the organisation or a profession family');
+      }
+      if (!fam && parent.type === 'profession-family') {
+        throw new InputError('only professions can live in a profession family');
+      }
     } else if (!empty && [...ctx.groups.values()].some(x => x.type === 'organization' && !x.parent)) {
       throw new ConflictError('an organization already exists');
     }
@@ -264,14 +298,15 @@ export class OrgService {
 
   // ---- memberships -----------------------------------------------------
 
-  private async remainingAllocation(user: string, open: Membership[]): Promise<number> {
+  private async remainingAllocation(user: string, open: Membership[], ctx: AuthzContext): Promise<number> {
     const used = open
-      .filter(m => m.user === user && m.status === 'active' && isLive(m))
+      .filter(m => m.user === user && m.status === 'active' && isLive(m) && !isProfGroup(ctx, m.team))
       .reduce((s, m) => s + m.allocation, 0);
     return Math.max(0, 100 - used);
   }
 
   private hasLivePrimary(user: string, open: Membership[]) {
+    // professions never carry the primary flag, so a plain check is correct
     return open.some(m => m.user === user && m.primary && m.status === 'active' && isLive(m));
   }
 
@@ -295,10 +330,20 @@ export class OrgService {
     if (open.some(m => m.user === input.user && m.team === input.team)) {
       throw new ConflictError(`"${input.user}" already has a membership in "${input.team}"`);
     }
-    const allocation = validateAllocation(
-      input.allocation ?? (await this.remainingAllocation(input.user, open)),
-    );
-    const primary = input.primary ?? !this.hasLivePrimary(input.user, open);
+    if (team.archived) throw new InputError(`"${input.team}" is archived`);
+    const prof = team.type === 'profession';
+    if (prof) {
+      const have = open.find(m => m.user === input.user && isProfGroup(ctx, m.team));
+      if (have) {
+        throw new ConflictError(
+          `"${input.user}" already has the profession "${have.team}"; the head of "${input.team}" can move them instead`,
+        );
+      }
+    }
+    const allocation = prof
+      ? 0
+      : validateAllocation(input.allocation ?? (await this.remainingAllocation(input.user, open, ctx)));
+    const primary = prof ? false : (input.primary ?? !this.hasLivePrimary(input.user, open));
 
     const created = await this.o.store.transaction(async s => {
       if (primary) await s.clearPrimary(input.user);
@@ -324,12 +369,13 @@ export class OrgService {
     if (team.type !== 'team' && team.type !== 'guild') {
       throw new InputError('you can only request to join a team or guild');
     }
+    if (team.archived) throw new InputError(`"${teamName}" is archived`);
     const person = await this.o.facts.getUser(actor);
     if (!person?.enabled) throw new NotAllowedError('your account is not active in the directory');
     if (open.some(m => m.user === actor && m.team === teamName)) {
       throw new ConflictError('you are already a member of, or have requested, this team');
     }
-    const alloc = validateAllocation(allocation ?? (await this.remainingAllocation(actor, open)));
+    const alloc = validateAllocation(allocation ?? (await this.remainingAllocation(actor, open, ctx)));
     const m = await this.o.store.insertMembership({
       user: actor, team: teamName, role: 'member', allocation: alloc, primary: false,
       status: 'pending', requestedBy: actor, createdBy: actor,
@@ -352,7 +398,11 @@ export class OrgService {
     const m = await this.pendingOrThrow(id);
     const { ctx, open } = await this.context();
     if (!canApprove(ctx, actor, m.team)) throw new NotAllowedError('only a team lead can approve');
-    const makePrimary = !this.hasLivePrimary(m.user, open);
+    const prof = isProfGroup(ctx, m.team);
+    if (prof && open.some(x => x.id !== id && x.user === m.user && isProfGroup(ctx, x.team) && x.status === 'active' && isLive(x))) {
+      throw new ConflictError(`"${m.user}" already has a profession; move them instead of approving a second one`);
+    }
+    const makePrimary = !prof && !this.hasLivePrimary(m.user, open);
     await this.o.store.transaction(async s => {
       await s.updateMembership(id, { status: 'active', primary: makePrimary });
       await s.audit({
@@ -388,6 +438,9 @@ export class OrgService {
     const { ctx } = await this.context();
     if (!canManageMembers(ctx, actor, m.team, m.user)) {
       throw new NotAllowedError('only a team lead or the person\'s manager can edit memberships');
+    }
+    if (isProfGroup(ctx, m.team) && (patch.allocation !== undefined || patch.primary !== undefined)) {
+      throw new InputError('professions have no allocation or primary flag; only the role can change');
     }
     const next: Partial<Membership> = {};
     if (patch.role !== undefined && patch.role !== m.role) {
@@ -428,6 +481,222 @@ export class OrgService {
       });
     });
     await this.changed('member.remove');
+  }
+
+  // ---- professions -----------------------------------------------------
+
+  /** Propose a profession for yourself, a report, or a team member; its head decides. */
+  async requestProfession(actor: string, profession: string, forUser?: string): Promise<Membership> {
+    const { ctx, open } = await this.context();
+    const group = ctx.groups.get(profession);
+    if (!group || group.type !== 'profession') throw new NotFoundError(`profession "${profession}" not found`);
+    if (group.archived) throw new InputError(`"${profession}" is archived`);
+    const subject = forUser ?? actor;
+    const person = await this.o.facts.getUser(subject);
+    if (!person) throw new NotFoundError(`user "${subject}" is not in the directory`);
+    if (!person.enabled) throw new InputError(`"${subject}" is disabled in the directory`);
+    if (!canRequestProfession(ctx, actor, subject)) {
+      throw new NotAllowedError('you can propose a profession for yourself, your reports, or your team members');
+    }
+    const have = open.find(m => m.user === subject && isProfGroup(ctx, m.team));
+    if (have) {
+      throw new ConflictError(
+        have.status === 'pending'
+          ? `a profession request for "${subject}" is already waiting for "${have.team}"'s head`
+          : `"${subject}" already has the profession "${have.team}"`,
+      );
+    }
+    const m = await this.o.store.insertMembership({
+      user: subject, team: profession, role: 'member', allocation: 0, primary: false,
+      status: 'pending', requestedBy: actor, createdBy: actor,
+    });
+    await this.o.store.audit({
+      actor, action: 'request.create', subject, team: profession, details: { profession: true },
+    });
+    await this.changed('request.create');
+    return m;
+  }
+
+  /** Head moves someone into their profession, ending any profession they had. */
+  async moveProfession(actor: string, user: string, toProfession: string) {
+    const { ctx, open } = await this.context();
+    const to = ctx.groups.get(toProfession);
+    if (!to || to.type !== 'profession') throw new NotFoundError(`profession "${toProfession}" not found`);
+    if (to.archived) throw new InputError(`"${toProfession}" is archived`);
+    if (!canManageMembers(ctx, actor, toProfession, user)) {
+      throw new NotAllowedError('only the head of the profession can move people into it');
+    }
+    const person = await this.o.facts.getUser(user);
+    if (!person?.enabled) throw new InputError(`"${user}" is not an active person in the directory`);
+    const current = open.filter(m => m.user === user && isProfGroup(ctx, m.team));
+    if (current.some(m => m.team === toProfession && m.status === 'active')) {
+      throw new ConflictError(`"${user}" is already in "${toProfession}"`);
+    }
+    await this.o.store.transaction(async s => {
+      for (const c of current) await s.updateMembership(c.id, { endDate: new Date().toISOString() });
+      await s.insertMembership({
+        user, team: toProfession, role: 'member', allocation: 0, primary: false,
+        status: 'active', createdBy: actor,
+      });
+      await s.audit({
+        actor, action: 'profession.move', subject: user, team: toProfession,
+        details: { from: current.map(c => c.team), to: toProfession },
+      });
+    });
+    await this.changed('profession.move');
+  }
+
+  // ---- creating, requesting and archiving teams -------------------------
+
+  private async validateNewTeam(
+    ctx: AuthzContext,
+    input: { name: string; parent: string; lead: string; members?: string[] },
+  ) {
+    if (!NAME_RE.test(input.name) || input.name.length > 63) {
+      throw new InputError('name must be lowercase letters, digits and dashes (max 63)');
+    }
+    if (ctx.groups.has(input.name)) throw new ConflictError(`"${input.name}" already exists`);
+    const parent = ctx.groups.get(input.parent);
+    if (!parent) throw new NotFoundError(`parent "${input.parent}" does not exist`);
+    if (parent.type !== 'product' && parent.type !== 'product-group') {
+      throw new InputError('a team goes under a product or a product group');
+    }
+    if (parent.archived) throw new InputError(`"${input.parent}" is archived`);
+    const people = [input.lead, ...(input.members ?? [])];
+    for (const u of people) {
+      const f = await this.o.facts.getUser(u);
+      if (!f) throw new NotFoundError(`user "${u}" is not in the directory`);
+      if (!f.enabled) throw new InputError(`"${u}" is disabled in the directory`);
+    }
+  }
+
+  /** Create the group, its lead and any first members in one transaction. */
+  private async insertTeam(
+    actor: string,
+    open: Membership[],
+    ctx: AuthzContext,
+    input: { name: string; displayName?: string; description?: string; parent: string; lead: string; members?: string[] },
+  ) {
+    const members = [...new Set(input.members ?? [])].filter(u => u !== input.lead);
+    await this.o.store.transaction(async s => {
+      await s.insertGroup({
+        name: input.name, type: 'team', parent: input.parent,
+        ...(input.displayName ? { displayName: input.displayName } : {}),
+        ...(input.description ? { description: input.description } : {}),
+      });
+      const placed = [...open];
+      for (const [user, role] of [[input.lead, 'lead'], ...members.map(u => [u, 'member'])] as [string, 'lead' | 'member'][]) {
+        const allocation = await this.remainingAllocation(user, placed, ctx);
+        const primary = !this.hasLivePrimary(user, placed);
+        const row = await s.insertMembership({
+          user, team: input.name, role, allocation, primary, status: 'active', createdBy: actor,
+        });
+        placed.push(row);
+      }
+      await s.audit({
+        actor, action: 'team.create', subject: input.name, team: input.parent,
+        details: { lead: input.lead, members: members.length },
+      });
+    });
+  }
+
+  async createTeam(
+    actor: string,
+    input: { name: string; displayName?: string; description?: string; parent: string; lead: string; members?: string[] },
+  ) {
+    const { ctx, open } = await this.context();
+    await this.validateNewTeam(ctx, input);
+    if (!canManageStructure(ctx, actor, input.parent)) {
+      throw new NotAllowedError('only a lead of the product can create teams in it; you can request one instead');
+    }
+    await this.insertTeam(actor, open, ctx, input);
+    await this.changed('team.create');
+  }
+
+  async requestTeam(
+    actor: string,
+    input: { name: string; displayName: string; description?: string; parent: string; proposedLead: string; reason?: string },
+  ): Promise<GroupRequest> {
+    const { ctx } = await this.context();
+    const me = await this.o.facts.getUser(actor);
+    if (!me?.enabled) throw new NotAllowedError('your account is not active in the directory');
+    await this.validateNewTeam(ctx, { name: input.name, parent: input.parent, lead: input.proposedLead });
+    const pending = await this.o.store.listPendingGroupRequests();
+    if (pending.some(r => r.name === input.name)) {
+      throw new ConflictError(`a request for "${input.name}" is already waiting`);
+    }
+    const r = await this.o.store.insertGroupRequest({
+      name: input.name, displayName: input.displayName, parent: input.parent,
+      proposedLead: input.proposedLead, requestedBy: actor,
+      ...(input.description ? { description: input.description } : {}),
+      ...(input.reason ? { reason: input.reason } : {}),
+    });
+    await this.o.store.audit({
+      actor, action: 'team.request', subject: input.name, team: input.parent,
+      details: { lead: input.proposedLead, reason: input.reason },
+    });
+    await this.changed('team.request');
+    return r;
+  }
+
+  private async pendingTeamRequest(id: number): Promise<GroupRequest> {
+    const r = await this.o.store.getGroupRequest(id);
+    if (!r) throw new NotFoundError(`team request ${id} not found`);
+    if (r.status !== 'pending') throw new ConflictError('request has already been decided');
+    return r;
+  }
+
+  async approveTeamRequest(actor: string, id: number) {
+    const r = await this.pendingTeamRequest(id);
+    const { ctx, open } = await this.context();
+    if (!canManageStructure(ctx, actor, r.parent)) {
+      throw new NotAllowedError('only a lead of the product can approve a new team');
+    }
+    // the world may have moved on since the request was made, so re-validate
+    await this.validateNewTeam(ctx, { name: r.name, parent: r.parent, lead: r.proposedLead });
+    await this.insertTeam(actor, open, ctx, {
+      name: r.name, displayName: r.displayName, description: r.description, parent: r.parent, lead: r.proposedLead,
+    });
+    await this.o.store.decideGroupRequest(id, 'approved', actor);
+    await this.o.store.audit({ actor, action: 'team.request.approve', subject: r.name, team: r.parent });
+    await this.changed('team.request.approve');
+  }
+
+  async rejectTeamRequest(actor: string, id: number) {
+    const r = await this.pendingTeamRequest(id);
+    const { ctx } = await this.context();
+    const withdrawing = r.requestedBy === actor;
+    if (!withdrawing && !canManageStructure(ctx, actor, r.parent)) {
+      throw new NotAllowedError('only a lead of the product can decline a new team');
+    }
+    await this.o.store.decideGroupRequest(id, 'rejected', actor);
+    await this.o.store.audit({
+      actor, action: withdrawing ? 'team.request.withdraw' : 'team.request.reject', subject: r.name, team: r.parent,
+    });
+    await this.changed('team.request.reject');
+  }
+
+  /** Retire a group: ends every membership, keeps history and ownership references. */
+  async archiveGroup(actor: string, name: string) {
+    const { ctx, groups, open } = await this.context();
+    const g = ctx.groups.get(name);
+    if (!g) throw new NotFoundError(`group "${name}" not found`);
+    if (g.archived) throw new ConflictError(`"${name}" is already archived`);
+    if (!g.parent) throw new InputError('the organisation cannot be archived');
+    if (!canManageStructure(ctx, actor, g.parent)) throw new NotAllowedError('you cannot archive this group');
+    if (groups.some(x => x.parent === name && !x.archived)) {
+      throw new ConflictError('archive or move the groups inside it first');
+    }
+    const members = open.filter(m => m.team === name);
+    await this.o.store.transaction(async s => {
+      const now = new Date().toISOString();
+      for (const m of members) await s.updateMembership(m.id, { endDate: now, primary: false });
+      await s.updateGroup(name, { archived: true });
+      await s.audit({
+        actor, action: 'group.archive', subject: name, team: g.parent, details: { endedMemberships: members.length },
+      });
+    });
+    await this.changed('group.archive');
   }
 
   // ---- seeding ---------------------------------------------------------
