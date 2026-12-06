@@ -197,6 +197,10 @@ export function createRouter(deps: {
     await service.ingestIssues(parse(schemas.issues, req.body).issues);
     res.status(204).end();
   });
+  router.get('/health', async (req, res) => {
+    await actor(req);
+    res.json(await service.getHealth());
+  });
   router.get('/exceptions', async (req, res) => {
     res.json(await service.listExceptions(await actor(req), {
       status: typeof req.query.status === 'string' ? req.query.status : undefined,

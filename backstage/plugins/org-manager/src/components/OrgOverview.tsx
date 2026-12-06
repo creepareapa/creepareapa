@@ -125,7 +125,7 @@ export function OrgOverview() {
   const tree = buildTree(live, view.memberships.filter(m => live.some(g => g.name === m.team)));
   const people = new Set(view.memberships.filter(m => live.some(g => g.name === m.team)).map(m => m.user)).size;
   const teams = live.filter(g => g.type === 'team');
-  const noLead = teams.filter(t => !view.memberships.some(m => m.team === t.name && m.role !== 'member'));
+  const noLead = view.teamsWithoutLead.filter(n => teams.some(t => t.name === n));
   const review = view.pending.filter(m => view.canManage[m.team]);
   const mine = view.memberships.some(m => m.user === view.me && live.some(g => g.name === m.team));
   const myProfession = view.memberships.some(m => m.user === view.me && view.groups.find(g => g.name === m.team)?.type === 'profession');
@@ -166,6 +166,7 @@ export function OrgOverview() {
       <ContentHeader title="Organisation">
         {(!mine || !myProfession) && <LinkButton variant="contained" color="primary" to="/org-manager/choose-team">{mine ? 'Choose your profession' : 'Choose your team'}</LinkButton>}
         <Button variant="outlined" color="primary" style={{ marginLeft: 8 }} onClick={() => setRequesting(true)}>New team</Button>
+        <LinkButton to="/org-manager/health" style={{ marginLeft: 8 }}>Health</LinkButton>
         {view.admin && <LinkButton to="/org-manager/bootstrap" style={{ marginLeft: 8 }}>Bootstrap from directory</LinkButton>}
       </ContentHeader>
       <Grid container spacing={3}>
@@ -182,6 +183,14 @@ export function OrgOverview() {
             </InfoCard>
           </Grid>
         ))}
+        {view.assignedToMe.length > 0 && (
+          <Grid item xs={12}>
+            <InfoCard title={`Assigned to you (${view.assignedToMe.length})`}>
+              {view.assignedToMe.slice(0, 5).map(a => <Box key={a.id} py={0.25}><Link to="/org-manager/health">{a.detail}</Link></Box>)}
+              {view.assignedToMe.length > 5 && <Typography variant="caption">and {view.assignedToMe.length - 5} more on the health page</Typography>}
+            </InfoCard>
+          </Grid>
+        )}
         {reqs.length > 0 && (
           <Grid item xs={12}>
             <Table title={`New team and profession requests (${reqs.length})`} options={{ paging: false, search: false, padding: 'dense' }} columns={reqCols} data={reqs} />

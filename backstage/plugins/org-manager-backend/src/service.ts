@@ -102,6 +102,15 @@ export class OrgService {
   // ---- reads -----------------------------------------------------------
 
   /** Everything the UI needs, plus what the caller may do. */
+  /** Teams whose lead is missing or no longer active in the directory (the composer's own rule). */
+  private teamsWithoutLead(groups: OrgGroup[], live: Membership[], users: UserFacts[], types = ['team']): string[] {
+    const enabled = new Set(users.filter(x => x.enabled).map(x => x.name));
+    return groups
+      .filter(g => types.includes(g.type) && !g.archived)
+      .filter(g => !live.some(m => m.team === g.name && m.role !== 'member' && enabled.has(m.user)))
+      .map(g => g.name);
+  }
+
   async getView(actor: string) {
     const { ctx, groups, open, users } = await this.context();
     const live = open.filter(m => m.status === 'active' && isLive(m));
@@ -130,6 +139,10 @@ export class OrgService {
       memberships: live,
       pending: open.filter(m => m.status === 'pending'),
       teamRequests: requests,
+      teamsWithoutLead: this.teamsWithoutLead(groups, live, users),
+      assignedToMe: (await this.o.store.listExceptions({ status: 'open' }))
+        .filter(r => r.assignedTo === actor)
+        .map(r => ({ id: r.id, code: r.code, subject: r.subject, detail: r.detail, team: r.team })),
       people,
       canManage,
     };
@@ -986,13 +999,14 @@ export class OrgService {
     const events: Found[] = [];
     for (const l of res.leavers) {
       const teams = [...new Set(l.memberships.map(m => m.team))];
+      const others = live.filter(m => m.user !== l.user); // a leaver cannot be asked to follow up
       const f: Found = {
         code: 'leaver-ended', subject: userRef(l.user), team: teams[0], severity: 'info',
         detail: `${byName.get(l.user)?.displayName ?? l.user} is disabled in the directory; their membership of ${teams.join(', ')} was ended.`,
-        assignTo: this.leadOf(live, teams[0]),
+        assignTo: this.leadOf(others, teams[0]),
       };
       events.push(f);
-      for (const t of teams) await this.tell(this.leadOf(live, t), 'A team member has left', f.detail);
+      for (const t of teams) await this.tell(this.leadOf(others, t), 'A team member has left', f.detail);
     }
     for (const mv of res.movers) {
       const name = byName.get(mv.user)?.displayName ?? mv.user;
@@ -1080,6 +1094,58 @@ export class OrgService {
     if (!(await this.canActOn(actor, r))) throw new NotAllowedError('you cannot change this item');
     await this.o.store.updateException(id, { status: 'resolved' });
     await this.o.store.audit({ actor, action: 'exception.resolve', subject: r.subject, team: r.team, details: { code: r.code } });
+  }
+
+  /** Numbers for the health page, from the same rules the composer applies. */
+  async getHealth() {
+    const { groups, open, users } = await this.context();
+    const live = open.filter(m => m.status === 'active' && isLive(m));
+    const enabled = users.filter(x => x.enabled);
+    const liveGroups = groups.filter(g => !g.archived);
+    const typeOf = new Map(groups.map(g => [g.name, g.type]));
+    const inTeam = new Set(live.filter(m => typeOf.get(m.team) === 'team').map(m => m.user));
+    const professed = new Set(live.filter(m => typeOf.get(m.team) === 'profession').map(m => m.user));
+    const exceptions = await this.o.store.listExceptions({ status: 'open' });
+    const owned = this.o.facts.listOwnedEntities ? await this.o.facts.listOwnedEntities() : [];
+    const ownerMissing = exceptions.filter(e => e.code === 'owner-missing').length;
+    const pct = (n: number, d: number) => (d === 0 ? 100 : Math.round((n / d) * 100));
+
+    const byGroup = liveGroups.filter(g => g.type === 'product-group').map(pg => {
+      const below = new Set([pg.name]);
+      for (let grew = true; grew; ) {
+        grew = false;
+        for (const g of liveGroups) {
+          if (g.parent && below.has(g.parent) && !below.has(g.name)) { below.add(g.name); grew = true; }
+        }
+      }
+      const people = new Set(live.filter(m => below.has(m.team) && typeOf.get(m.team) === 'team').map(m => m.user));
+      const teams = liveGroups.filter(g => g.type === 'team' && below.has(g.name));
+      return {
+        name: pg.name, displayName: pg.displayName ?? pg.name, people: people.size,
+        withProfession: [...people].filter(p => professed.has(p)).length,
+        teams: teams.length,
+        teamsWithoutLead: this.teamsWithoutLead(teams, live, users).length,
+        openExceptions: exceptions.filter(e => (e.team && below.has(e.team))).length,
+      };
+    });
+
+    return {
+      people: enabled.length,
+      withTeamPct: pct(enabled.filter(x => inTeam.has(x.name)).length, enabled.length),
+      withProfessionPct: pct(enabled.filter(x => professed.has(x.name)).length, enabled.length),
+      teams: liveGroups.filter(g => g.type === 'team').length,
+      teamsWithoutLead: this.teamsWithoutLead(groups, live, users).length,
+      groupsWithoutLead: this.teamsWithoutLead(groups, live, users, ['product', 'product-group']).length,
+      professionsWithoutHead: this.teamsWithoutLead(groups, live, users, ['profession']).length,
+      openExceptions: exceptions.length,
+      bySeverity: {
+        error: exceptions.filter(e => e.severity === 'error').length,
+        warning: exceptions.filter(e => e.severity === 'warning').length,
+        info: exceptions.filter(e => e.severity === 'info').length,
+      },
+      ownership: { total: owned.length, coveragePct: pct(owned.length - ownerMissing, owned.length) },
+      byGroup,
+    };
   }
 
   async runChecksNow(actor: string) {

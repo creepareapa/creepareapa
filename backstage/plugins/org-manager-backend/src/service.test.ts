@@ -486,6 +486,15 @@ describe('OrgService archiving', () => {
       expect((await w.service.listExceptions('boss')).filter(r => r.code === 'leaver-ended')).toHaveLength(1);
     });
 
+    it("never assigns a leaver's own cleanup to the leaver", async () => {
+      const w = await world();
+      await w.service.runNightly();
+      w.setPeople(w.people().map(p => (p.name === 'lead' ? { ...p, enabled: false } : p)));
+      await w.service.runNightly();
+      const item = (await w.service.listExceptions('boss')).find(r => r.code === 'leaver-ended')!;
+      expect(item.assignedTo).toBeUndefined();
+    });
+
     it('raises a mover item for old and new managers when a manager changes', async () => {
       const w = await world();
       await w.service.runNightly();
@@ -506,6 +515,26 @@ describe('OrgService archiving', () => {
       await w.service.addMember('boss', { user: 'ann', team: 'tb' });
       await w.service.runNightly();
       expect((await w.service.listExceptions('boss')).filter(r => r.code === 'team-manager-mismatch').map(r => r.subject)).not.toContain('user:default/ann');
+    });
+
+    it('summarises health from the composed rules, counting a lead who left as no lead', async () => {
+      const w = await world();
+      let h = await w.service.getHealth();
+      expect(h).toMatchObject({ people: 5, withTeamPct: 60, withProfessionPct: 0, teams: 1, teamsWithoutLead: 0 });
+      expect(h.byGroup).toEqual([]); // the fixture has no product group
+      w.setPeople(w.people().map(p => (p.name === 'lead' ? { ...p, enabled: false } : p)));
+      h = await w.service.getHealth();
+      expect(h.teamsWithoutLead).toBe(1);
+      expect((await w.service.getView('boss')).teamsWithoutLead).toEqual(['ta']);
+    });
+
+    it('lists open items assigned to a person in their own view', async () => {
+      const w = await world();
+      await w.service.ingestIssues([{ severity: 'warning', code: 'no-team', subject: 'user:default/newbie', message: 'x' }]);
+      const [item] = await w.service.listExceptions('boss');
+      await w.service.assignException('boss', item.id, 'lead');
+      expect((await w.service.getView('lead')).assignedToMe).toMatchObject([{ code: 'no-team' }]);
+      expect((await w.service.getView('ann')).assignedToMe).toEqual([]);
     });
 
     it('reports ownerless catalog entities', async () => {
