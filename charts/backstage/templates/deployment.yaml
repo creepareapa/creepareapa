@@ -1,0 +1,78 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "backstage.name" . }}
+  labels: {{- include "backstage.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels: {{- include "backstage.selector" . | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "backstage.selector" . | nindent 8 }}
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+    spec:
+      serviceAccountName: {{ include "backstage.serviceAccountName" . }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000
+      containers:
+        - name: backstage
+          image: "{{ required "image.repository is required" .Values.image.repository }}:{{ required "image.tag is required" .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args:
+            - node
+            - packages/backend
+            - --config
+            - app-config.yaml
+            - --config
+            - app-config.production.yaml
+            - --config
+            - /etc/backstage/app-config.extra.yaml
+          ports:
+            - name: http
+              containerPort: 7007
+          env:
+            - { name: NODE_ENV, value: {{ .Values.config.nodeEnv | quote }} }
+            - { name: LDAP_URL, value: {{ .Values.config.ldapUrl | quote }} }
+            - { name: LDAP_BIND_DN, value: {{ .Values.config.ldapBindDn | quote }} }
+            - { name: ORG_LDAP_ATTRIBUTES, value: {{ .Values.config.orgLdapAttributes | quote }} }
+            - { name: ORG_STRUCTURE_FILE, value: {{ .Values.config.orgStructureFile | quote }} }
+            - { name: GITLAB_HOST, value: {{ .Values.config.gitlabHost | quote }} }
+            - { name: GITLAB_GROUP, value: {{ .Values.config.gitlabGroup | quote }} }
+            - { name: OIDC_METADATA_URL, value: {{ .Values.config.oidcMetadataUrl | quote }} }
+            - { name: OIDC_CLIENT_ID, value: {{ .Values.config.oidcClientId | quote }} }
+            {{- range $k, $v := dict "POSTGRES_HOST" .Values.postgres.keys.host "POSTGRES_PORT" .Values.postgres.keys.port "POSTGRES_USER" .Values.postgres.keys.user "POSTGRES_PASSWORD" .Values.postgres.keys.password }}
+            - name: {{ $k }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Values.postgres.secretName }}
+                  key: {{ $v }}
+            {{- end }}
+            {{- range $k, $_ := .Values.externalSecret.properties }}
+            - name: {{ $k }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Values.externalSecret.secretName }}
+                  key: {{ $k }}
+            {{- end }}
+          readinessProbe:
+            httpGet: { path: /.backstage/health/v1/readiness, port: http }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /.backstage/health/v1/liveness, port: http }
+            initialDelaySeconds: 30
+            periodSeconds: 20
+          resources: {{- toYaml .Values.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: false
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: config, mountPath: /etc/backstage, readOnly: true }
+      volumes:
+        - name: config
+          configMap:
+            name: {{ include "backstage.name" . }}-config

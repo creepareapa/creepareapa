@@ -1,0 +1,42 @@
+# One Argo CD Application per environment, all from this repo.
+# Apply once: kubectl apply -n argocd -f deploy/argocd/applicationset.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: backstage
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - list:
+        elements:
+          - { env: dev,     cluster: https://kubernetes.default.svc, auto: "true" }
+          - { env: staging, cluster: https://kubernetes.default.svc, auto: "true" }
+          - { env: prod,    cluster: https://kubernetes.default.svc, auto: "false" }
+  template:
+    metadata:
+      name: 'backstage-{{ .env }}'
+    spec:
+      project: default
+      source:
+        repoURL: https://gitlab.example.com/platform/creepareapa.git   # PLACEHOLDER: your repo URL
+        targetRevision: main
+        path: charts/backstage
+        helm:
+          valueFiles:
+            - '../../deploy/argocd/values/{{ .env }}.yaml'
+      destination:
+        server: '{{ .cluster }}'
+        namespace: 'backstage-{{ .env }}'
+      syncPolicy:
+        syncOptions: [CreateNamespace=true]
+  # prod is synced by hand (or by a promote job); dev and staging follow main automatically.
+  templatePatch: |
+    {{- if eq .auto "true" }}
+    spec:
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+    {{- end }}

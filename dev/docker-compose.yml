@@ -1,0 +1,47 @@
+# Local stack: Postgres + OpenLDAP (fake AD) + Keycloak federated to LDAP.
+# Run:  docker compose -f dev/docker-compose.yml up -d
+# Keycloak: http://localhost:8080 (admin/admin), realm "example"
+# Login to Backstage as any sample user, e.g. uid from dev/ldap/sample.ldif, password "password".
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: backstage
+      POSTGRES_PASSWORD: backstage
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+
+  ldap:
+    image: osixia/openldap:1.5.0
+    environment:
+      LDAP_ORGANISATION: Example
+      LDAP_DOMAIN: example.com
+      LDAP_ADMIN_PASSWORD: admin
+    ports: ["3890:389"]
+
+  ldap-seed:
+    image: osixia/openldap:1.5.0
+    depends_on: [ldap]
+    volumes: ["./ldap/sample.ldif:/seed/sample.ldif:ro"]
+    entrypoint: ["/bin/sh", "-c"]
+    # -c: continue past "already exists" so re-runs are harmless
+    command:
+      - |
+        for i in $$(seq 1 30); do
+          ldapadd -c -x -H ldap://ldap:389 -D "cn=admin,dc=example,dc=com" -w admin -f /seed/sample.ldif && exit 0
+          sleep 2
+        done
+        exit 1
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+    ports: ["8080:8080"]
+    volumes: ["./keycloak/realm.json:/opt/keycloak/data/import/realm.json:ro"]
+    depends_on: [ldap-seed]
+
+volumes:
+  pgdata:

@@ -1,0 +1,83 @@
+# Build, test, push to ECR, bump the image tag that Argo CD deploys.
+# Required CI variables: AWS_ROLE_ARN (OIDC) or AWS_* keys, ECR_REPOSITORY (full URI),
+# GITOPS_TOKEN (project access token with write_repository), AWS_REGION.
+stages: [test, build, release]
+
+default:
+  interruptible: true
+
+.node:
+  image: node:24-trixie-slim
+  before_script:
+    - cd backstage
+    - corepack enable
+    - yarn install --immutable
+  cache:
+    key: { files: [backstage/yarn.lock] }
+    paths: [backstage/.yarn/cache]
+
+test:
+  extends: .node
+  stage: test
+  script:
+    - yarn tsc
+    - yarn lint:all
+    - yarn test:all
+    - cd .. && node --test scripts/bulk-catalog-info-mr.test.mjs
+
+chart:
+  stage: test
+  image:
+    name: alpine/helm:3.16.3
+    entrypoint: [""]
+  script:
+    - for e in dev staging prod; do helm lint charts/backstage -f deploy/argocd/values/$e.yaml; done
+
+image:
+  stage: build
+  image:
+    name: gcr.io/kaniko-project/executor:debug
+    entrypoint: [""]
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - >
+      /kaniko/executor --context "$CI_PROJECT_DIR" --dockerfile Dockerfile
+      --destination "$ECR_REPOSITORY:$CI_COMMIT_SHORT_SHA"
+      --cache=true --cache-repo "$ECR_REPOSITORY-cache"
+
+bump-dev:
+  stage: release
+  image: alpine:3.20
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - apk add --no-cache git yq
+    - git config user.email "ci@example.com" && git config user.name "ci"
+    - yq -i ".image.tag = \"$CI_COMMIT_SHORT_SHA\"" deploy/argocd/values/dev.yaml
+    - git commit -am "dev: backstage $CI_COMMIT_SHORT_SHA [skip ci]"
+    - git push "https://oauth2:${GITOPS_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git" "HEAD:$CI_DEFAULT_BRANCH"
+
+# staging and prod are promoted by hand: run these manually after checking the previous environment.
+.promote:
+  stage: release
+  image: alpine:3.20
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: manual
+  script:
+    - apk add --no-cache git yq
+    - git config user.email "ci@example.com" && git config user.name "ci"
+    - TAG=$(yq '.image.tag' deploy/argocd/values/dev.yaml)
+    - yq -i ".image.tag = \"$TAG\"" deploy/argocd/values/$TARGET.yaml
+    - git commit -am "$TARGET: backstage $TAG [skip ci]"
+    - git push "https://oauth2:${GITOPS_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git" "HEAD:$CI_DEFAULT_BRANCH"
+
+promote-staging:
+  extends: .promote
+  variables: { TARGET: staging }
+
+promote-prod:
+  extends: .promote
+  needs: [promote-staging]
+  variables: { TARGET: prod }

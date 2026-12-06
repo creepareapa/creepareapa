@@ -1,0 +1,25 @@
+baseUrl: https://backstage.prod.example.com
+image:
+  repository: 123456789012.dkr.ecr.eu-west-1.amazonaws.com/backstage
+  tag: "latest"   # CI replaces this with the commit SHA
+ingress:
+  host: backstage.prod.example.com
+  annotations:
+    alb.ingress.kubernetes.io/certificate-arn: arn:aws:acm:eu-west-1:123456789012:certificate/prod-placeholder
+serviceAccount:
+  roleArn: arn:aws:iam::123456789012:role/backstage-prod
+postgres:
+  crossplane:
+    enabled: true
+externalSecret:
+  remoteKey: backstage/prod
+config:
+  ldapUrl: ldaps://ad.example.com
+  ldapBindDn: CN=svc-backstage,OU=Service,DC=example,DC=com
+  gitlabHost: gitlab.example.com
+  gitlabGroup: example
+  oidcMetadataUrl: https://keycloak.example.com/realms/example/.well-known/openid-configuration
+replicaCount: 2
+resources:
+  requests: { cpu: 500m, memory: 1Gi }
+  limits: { memory: 2Gi }

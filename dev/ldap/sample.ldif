@@ -1,0 +1,1731 @@
+dn: dc=example,dc=com
+objectClass: top
+objectClass: dcObject
+objectClass: organization
+o: Example
+dc: example
+
+dn: ou=People,dc=example,dc=com
+objectClass: organizationalUnit
+ou: People
+
+dn: uid=cadler,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: cadler
+cn: Chloe Adler
+givenName: Chloe
+sn: Adler
+mail: chloe.adler@example.com
+title: Chief Executive Officer
+departmentNumber: Executive
+userPassword: password
+employeeType: active
+
+dn: uid=ihill,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: ihill
+cn: Iris Hill
+givenName: Iris
+sn: Hill
+mail: iris.hill@example.com
+title: VP Engineering
+departmentNumber: Engineering
+userPassword: password
+employeeType: active
+manager: uid=cadler,ou=People,dc=example,dc=com
+
+dn: uid=gevans,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: gevans
+cn: Gus Evans
+givenName: Gus
+sn: Evans
+mail: gus.evans@example.com
+title: Platform Engineering Manager
+departmentNumber: Engineering
+userPassword: password
+employeeType: active
+manager: uid=ihill,ou=People,dc=example,dc=com
+
+dn: uid=uchen,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: uchen
+cn: Uma Chen
+givenName: Uma
+sn: Chen
+mail: uma.chen@example.com
+title: Software Engineer
+departmentNumber: Engineering
+userPassword: password
+employeeType: active
+manager: uid=gevans,ou=People,dc=example,dc=com
+
+dn: uid=aadler,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: aadler
+cn: Amir Adler
+givenName: Amir
+sn: Adler
+mail: amir.adler@example.com
+title: QA Engineer
+departmentNumber: Engineering
+userPassword: password
+employeeType: active
+manager: uid=gevans,ou=People,dc=example,dc=com
+
+dn: uid=fhill,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: fhill
+cn: Fiona Hill
+givenName: Fiona
+sn: Hill
+mail: fiona.hill@example.com
+title: Software Engineer
+departmentNumber: Engineering
+userPassword: password
+employeeType: active
+manager: uid=gevans,ou=People,dc=example,dc=com
+
+dn: uid=vgarcia,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: vgarcia
+cn: Vik Garcia
+givenName: Vik
+sn: Garcia
+mail: vik.garcia@example.com
+title: Software Engineer
+departmentNumber: Engineering
+userPassword: password
+employeeType: disabled
+manager: uid=gevans,ou=People,dc=example,dc=com
+
+dn: uid=gortiz,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: gortiz
+cn: Gus Ortiz
+givenName: Gus
+sn: Ortiz
+mail: gus.ortiz@example.com
+title: QA Engineer
+departmentNumber: Engineering
+userPassword: password
+employeeType: active
+manager: uid=gevans,ou=People,dc=example,dc=com
+
+dn: uid=ayoung,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: ayoung
+cn: Ada Young
+givenName: Ada
+sn: Young
+mail: ada.young@example.com
+title: SRE
+departmentNumber: Engineering
+userPassword: password
+employeeType: active
+manager: uid=gevans,ou=People,dc=example,dc=com
+
+dn: uid=nkhan,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: nkhan
+cn: Nora Khan
+givenName: Nora
+sn: Khan
+mail: nora.khan@example.com
+title: Senior Software Engineer
+departmentNumber: Engineering
+userPassword: password
+employeeType: active
+manager: uid=gevans,ou=People,dc=example,dc=com
+
+dn: uid=dgarcia,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: dgarcia
+cn: Diana Garcia
+givenName: Diana
+sn: Garcia
+mail: diana.garcia@example.com
+title: SRE
+departmentNumber: Engineering
+userPassword: password
+employeeType: active
+manager: uid=gevans,ou=People,dc=example,dc=com
+
+dn: uid=cchen,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: cchen
+cn: Carlos Chen
+givenName: Carlos
+sn: Chen
+mail: carlos.chen@example.com
+title: SRE
+departmentNumber: Engineering
+userPassword: password
+employeeType: active
+manager: uid=gevans,ou=People,dc=example,dc=com
+
+dn: uid=clopez,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: clopez
+cn: Carlos Lopez
+givenName: Carlos
+sn: Lopez
+mail: carlos.lopez@example.com
+title: QA Engineer
+departmentNumber: Engineering
+userPassword: password
+employeeType: active
+manager: uid=gevans,ou=People,dc=example,dc=com
+
+dn: uid=yito,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: yito
+cn: Yara Ito
+givenName: Yara
+sn: Ito
+mail: yara.ito@example.com
+title: SRE
+departmentNumber: Engineering
+userPassword: password
+employeeType: active
+manager: uid=gevans,ou=People,dc=example,dc=com
+
+dn: uid=axu,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: axu
+cn: Amir Xu
+givenName: Amir
+sn: Xu
+mail: amir.xu@example.com
+title: Payments Engineering Manager
+departmentNumber: Engineering
+userPassword: password
+employeeType: active
+manager: uid=ihill,ou=People,dc=example,dc=com
+
+dn: uid=mchen,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: mchen
+cn: Marco Chen
+givenName: Marco
+sn: Chen
+mail: marco.chen@example.com
+title: Software Engineer
+departmentNumber: Engineering
+userPassword: password
+employeeType: active
+manager: uid=axu,ou=People,dc=example,dc=com
+
+dn: uid=zlopez,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: zlopez
+cn: Zane Lopez
+givenName: Zane
+sn: Lopez
+mail: zane.lopez@example.com
+title: SRE
+departmentNumber: Engineering
+userPassword: password
+employeeType: active
+manager: uid=axu,ou=People,dc=example,dc=com
+
+dn: uid=bbaker,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: bbaker
+cn: Ben Baker
+givenName: Ben
+sn: Baker
+mail: ben.baker@example.com
+title: Senior Software Engineer
+departmentNumber: Engineering
+userPassword: password
+employeeType: active
+manager: uid=axu,ou=People,dc=example,dc=com
+
+dn: uid=jchen,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: jchen
+cn: Jack Chen
+givenName: Jack
+sn: Chen
+mail: jack.chen@example.com
+title: Senior Software Engineer
+departmentNumber: Engineering
+userPassword: password
+employeeType: active
+manager: uid=axu,ou=People,dc=example,dc=com
+
+dn: uid=cmeyer,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: cmeyer
+cn: Carlos Meyer
+givenName: Carlos
+sn: Meyer
+mail: carlos.meyer@example.com
+title: Senior Software Engineer
+departmentNumber: Engineering
+userPassword: password
+employeeType: active
+manager: uid=axu,ou=People,dc=example,dc=com
+
+dn: uid=pusman,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: pusman
+cn: Pia Usman
+givenName: Pia
+sn: Usman
+mail: pia.usman@example.com
+title: SRE
+departmentNumber: Engineering
+userPassword: password
+employeeType: active
+manager: uid=axu,ou=People,dc=example,dc=com
+
+dn: uid=elopez,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: elopez
+cn: Eli Lopez
+givenName: Eli
+sn: Lopez
+mail: eli.lopez@example.com
+title: SRE
+departmentNumber: Engineering
+userPassword: password
+employeeType: active
+manager: uid=axu,ou=People,dc=example,dc=com
+
+dn: uid=fvega,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: fvega
+cn: Fiona Vega
+givenName: Fiona
+sn: Vega
+mail: fiona.vega@example.com
+title: SRE
+departmentNumber: Engineering
+userPassword: password
+employeeType: active
+manager: uid=axu,ou=People,dc=example,dc=com
+
+dn: uid=btran,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: btran
+cn: Ben Tran
+givenName: Ben
+sn: Tran
+mail: ben.tran@example.com
+title: SRE
+departmentNumber: Engineering
+userPassword: password
+employeeType: active
+manager: uid=axu,ou=People,dc=example,dc=com
+
+dn: uid=ereyes,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: ereyes
+cn: Eli Reyes
+givenName: Eli
+sn: Reyes
+mail: eli.reyes@example.com
+title: Mobile Engineering Manager
+departmentNumber: Engineering
+userPassword: password
+employeeType: active
+manager: uid=ihill,ou=People,dc=example,dc=com
+
+dn: uid=eortiz,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: eortiz
+cn: Eli Ortiz
+givenName: Eli
+sn: Ortiz
+mail: eli.ortiz@example.com
+title: Senior Software Engineer
+departmentNumber: Engineering
+userPassword: password
+employeeType: active
+manager: uid=ereyes,ou=People,dc=example,dc=com
+
+dn: uid=iusman,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: iusman
+cn: Iris Usman
+givenName: Iris
+sn: Usman
+mail: iris.usman@example.com
+title: QA Engineer
+departmentNumber: Engineering
+userPassword: password
+employeeType: active
+manager: uid=ereyes,ou=People,dc=example,dc=com
+
+dn: uid=kyoung,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: kyoung
+cn: Kai Young
+givenName: Kai
+sn: Young
+mail: kai.young@example.com
+title: Senior Software Engineer
+departmentNumber: Engineering
+userPassword: password
+employeeType: active
+manager: uid=ereyes,ou=People,dc=example,dc=com
+
+dn: uid=gbaker,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: gbaker
+cn: Gus Baker
+givenName: Gus
+sn: Baker
+mail: gus.baker@example.com
+title: Software Engineer
+departmentNumber: Engineering
+userPassword: password
+employeeType: active
+manager: uid=ereyes,ou=People,dc=example,dc=com
+
+dn: uid=mito,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: mito
+cn: Maya Ito
+givenName: Maya
+sn: Ito
+mail: maya.ito@example.com
+title: SRE
+departmentNumber: Engineering
+userPassword: password
+employeeType: active
+manager: uid=ereyes,ou=People,dc=example,dc=com
+
+dn: uid=fsingh,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: fsingh
+cn: Fiona Singh
+givenName: Fiona
+sn: Singh
+mail: fiona.singh@example.com
+title: Software Engineer
+departmentNumber: Engineering
+userPassword: password
+employeeType: active
+manager: uid=ereyes,ou=People,dc=example,dc=com
+
+dn: uid=fusman,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: fusman
+cn: Fiona Usman
+givenName: Fiona
+sn: Usman
+mail: fiona.usman@example.com
+title: SRE
+departmentNumber: Engineering
+userPassword: password
+employeeType: active
+manager: uid=ereyes,ou=People,dc=example,dc=com
+
+dn: uid=musman,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: musman
+cn: Maya Usman
+givenName: Maya
+sn: Usman
+mail: maya.usman@example.com
+title: QA Engineer
+departmentNumber: Engineering
+userPassword: password
+employeeType: active
+manager: uid=ereyes,ou=People,dc=example,dc=com
+
+dn: uid=dito,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: dito
+cn: Diana Ito
+givenName: Diana
+sn: Ito
+mail: diana.ito@example.com
+title: QA Engineer
+departmentNumber: Engineering
+userPassword: password
+employeeType: active
+manager: uid=ereyes,ou=People,dc=example,dc=com
+
+dn: uid=hxu,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: hxu
+cn: Hana Xu
+givenName: Hana
+sn: Xu
+mail: hana.xu@example.com
+title: Senior Software Engineer
+departmentNumber: Engineering
+userPassword: password
+employeeType: active
+manager: uid=ereyes,ou=People,dc=example,dc=com
+
+dn: uid=xnash,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: xnash
+cn: Xan Nash
+givenName: Xan
+sn: Nash
+mail: xan.nash@example.com
+title: SRE
+departmentNumber: Engineering
+userPassword: password
+employeeType: active
+manager: uid=ereyes,ou=People,dc=example,dc=com
+
+dn: uid=xmeyer,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: xmeyer
+cn: Xan Meyer
+givenName: Xan
+sn: Meyer
+mail: xan.meyer@example.com
+title: Data Engineering Manager
+departmentNumber: Engineering
+userPassword: password
+employeeType: disabled
+manager: uid=ihill,ou=People,dc=example,dc=com
+
+dn: uid=dquist,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: dquist
+cn: Dev Quist
+givenName: Dev
+sn: Quist
+mail: dev.quist@example.com
+title: Senior Software Engineer
+departmentNumber: Engineering
+userPassword: password
+employeeType: active
+manager: uid=xmeyer,ou=People,dc=example,dc=com
+
+dn: uid=byoung,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: byoung
+cn: Bianca Young
+givenName: Bianca
+sn: Young
+mail: bianca.young@example.com
+title: QA Engineer
+departmentNumber: Engineering
+userPassword: password
+employeeType: active
+manager: uid=xmeyer,ou=People,dc=example,dc=com
+
+dn: uid=cevans,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: cevans
+cn: Chloe Evans
+givenName: Chloe
+sn: Evans
+mail: chloe.evans@example.com
+title: Software Engineer
+departmentNumber: Engineering
+userPassword: password
+employeeType: active
+manager: uid=xmeyer,ou=People,dc=example,dc=com
+
+dn: uid=ntran,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: ntran
+cn: Nora Tran
+givenName: Nora
+sn: Tran
+mail: nora.tran@example.com
+title: Senior Software Engineer
+departmentNumber: Engineering
+userPassword: password
+employeeType: active
+manager: uid=xmeyer,ou=People,dc=example,dc=com
+
+dn: uid=mmeyer,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: mmeyer
+cn: Marco Meyer
+givenName: Marco
+sn: Meyer
+mail: marco.meyer@example.com
+title: Software Engineer
+departmentNumber: Engineering
+userPassword: password
+employeeType: active
+manager: uid=xmeyer,ou=People,dc=example,dc=com
+
+dn: uid=tito,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: tito
+cn: Tara Ito
+givenName: Tara
+sn: Ito
+mail: tara.ito@example.com
+title: QA Engineer
+departmentNumber: Engineering
+userPassword: password
+employeeType: active
+manager: uid=xmeyer,ou=People,dc=example,dc=com
+
+dn: uid=cvega,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: cvega
+cn: Chloe Vega
+givenName: Chloe
+sn: Vega
+mail: chloe.vega@example.com
+title: Software Engineer
+departmentNumber: Engineering
+userPassword: password
+employeeType: active
+manager: uid=xmeyer,ou=People,dc=example,dc=com
+
+dn: uid=kdiaz,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: kdiaz
+cn: Kira Diaz
+givenName: Kira
+sn: Diaz
+mail: kira.diaz@example.com
+title: SRE
+departmentNumber: Engineering
+userPassword: password
+employeeType: active
+manager: uid=xmeyer,ou=People,dc=example,dc=com
+
+dn: uid=jnash,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: jnash
+cn: Jack Nash
+givenName: Jack
+sn: Nash
+mail: jack.nash@example.com
+title: Search Engineering Manager
+departmentNumber: Engineering
+userPassword: password
+employeeType: active
+manager: uid=ihill,ou=People,dc=example,dc=com
+
+dn: uid=iquist,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: iquist
+cn: Ivan Quist
+givenName: Ivan
+sn: Quist
+mail: ivan.quist@example.com
+title: QA Engineer
+departmentNumber: Engineering
+userPassword: password
+employeeType: active
+manager: uid=jnash,ou=People,dc=example,dc=com
+
+dn: uid=sdiaz,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: sdiaz
+cn: Sam Diaz
+givenName: Sam
+sn: Diaz
+mail: sam.diaz@example.com
+title: Senior Software Engineer
+departmentNumber: Engineering
+userPassword: password
+employeeType: active
+manager: uid=jnash,ou=People,dc=example,dc=com
+
+dn: uid=stran,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: stran
+cn: Sam Tran
+givenName: Sam
+sn: Tran
+mail: sam.tran@example.com
+title: SRE
+departmentNumber: Engineering
+userPassword: password
+employeeType: active
+manager: uid=jnash,ou=People,dc=example,dc=com
+
+dn: uid=dlopez,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: dlopez
+cn: Diana Lopez
+givenName: Diana
+sn: Lopez
+mail: diana.lopez@example.com
+title: Senior Software Engineer
+departmentNumber: Engineering
+userPassword: password
+employeeType: active
+manager: uid=jnash,ou=People,dc=example,dc=com
+
+dn: uid=uyoung,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: uyoung
+cn: Uma Young
+givenName: Uma
+sn: Young
+mail: uma.young@example.com
+title: Senior Software Engineer
+departmentNumber: Engineering
+userPassword: password
+employeeType: active
+manager: uid=jnash,ou=People,dc=example,dc=com
+
+dn: uid=ykhan,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: ykhan
+cn: Yara Khan
+givenName: Yara
+sn: Khan
+mail: yara.khan@example.com
+title: Software Engineer
+departmentNumber: Engineering
+userPassword: password
+employeeType: active
+manager: uid=jnash,ou=People,dc=example,dc=com
+
+dn: uid=adiaz,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: adiaz
+cn: Alan Diaz
+givenName: Alan
+sn: Diaz
+mail: alan.diaz@example.com
+title: QA Engineer
+departmentNumber: Engineering
+userPassword: password
+employeeType: active
+manager: uid=jnash,ou=People,dc=example,dc=com
+
+dn: uid=lzhou,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: lzhou
+cn: Lena Zhou
+givenName: Lena
+sn: Zhou
+mail: lena.zhou@example.com
+title: VP Product
+departmentNumber: Product
+userPassword: password
+employeeType: active
+manager: uid=cadler,ou=People,dc=example,dc=com
+
+dn: uid=jhill,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: jhill
+cn: Jade Hill
+givenName: Jade
+sn: Hill
+mail: jade.hill@example.com
+title: Growth Lead
+departmentNumber: Product
+userPassword: password
+employeeType: active
+manager: uid=lzhou,ou=People,dc=example,dc=com
+
+dn: uid=wchen,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: wchen
+cn: Wren Chen
+givenName: Wren
+sn: Chen
+mail: wren.chen@example.com
+title: Product Manager
+departmentNumber: Product
+userPassword: password
+employeeType: disabled
+manager: uid=jhill,ou=People,dc=example,dc=com
+
+dn: uid=rchen,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: rchen
+cn: Rosa Chen
+givenName: Rosa
+sn: Chen
+mail: rosa.chen@example.com
+title: Product Manager
+departmentNumber: Product
+userPassword: password
+employeeType: active
+manager: uid=jhill,ou=People,dc=example,dc=com
+
+dn: uid=dvega,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: dvega
+cn: Dev Vega
+givenName: Dev
+sn: Vega
+mail: dev.vega@example.com
+title: Product Manager
+departmentNumber: Product
+userPassword: password
+employeeType: active
+manager: uid=jhill,ou=People,dc=example,dc=com
+
+dn: uid=vfox,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: vfox
+cn: Vik Fox
+givenName: Vik
+sn: Fox
+mail: vik.fox@example.com
+title: Business Analyst
+departmentNumber: Product
+userPassword: password
+employeeType: active
+manager: uid=jhill,ou=People,dc=example,dc=com
+
+dn: uid=ttran,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: ttran
+cn: Tara Tran
+givenName: Tara
+sn: Tran
+mail: tara.tran@example.com
+title: Business Analyst
+departmentNumber: Product
+userPassword: password
+employeeType: active
+manager: uid=jhill,ou=People,dc=example,dc=com
+
+dn: uid=freyes,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: freyes
+cn: Fiona Reyes
+givenName: Fiona
+sn: Reyes
+mail: fiona.reyes@example.com
+title: Business Analyst
+departmentNumber: Product
+userPassword: password
+employeeType: active
+manager: uid=jhill,ou=People,dc=example,dc=com
+
+dn: uid=fwong,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: fwong
+cn: Farid Wong
+givenName: Farid
+sn: Wong
+mail: farid.wong@example.com
+title: Core Lead
+departmentNumber: Product
+userPassword: password
+employeeType: active
+manager: uid=lzhou,ou=People,dc=example,dc=com
+
+dn: uid=lortiz,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: lortiz
+cn: Lena Ortiz
+givenName: Lena
+sn: Ortiz
+mail: lena.ortiz@example.com
+title: Business Analyst
+departmentNumber: Product
+userPassword: password
+employeeType: active
+manager: uid=fwong,ou=People,dc=example,dc=com
+
+dn: uid=chill,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: chill
+cn: Chloe Hill
+givenName: Chloe
+sn: Hill
+mail: chloe.hill@example.com
+title: Business Analyst
+departmentNumber: Product
+userPassword: password
+employeeType: active
+manager: uid=fwong,ou=People,dc=example,dc=com
+
+dn: uid=bkhan,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: bkhan
+cn: Ben Khan
+givenName: Ben
+sn: Khan
+mail: ben.khan@example.com
+title: Product Manager
+departmentNumber: Product
+userPassword: password
+employeeType: active
+manager: uid=fwong,ou=People,dc=example,dc=com
+
+dn: uid=xreyes,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: xreyes
+cn: Xan Reyes
+givenName: Xan
+sn: Reyes
+mail: xan.reyes@example.com
+title: Product Manager
+departmentNumber: Product
+userPassword: password
+employeeType: active
+manager: uid=fwong,ou=People,dc=example,dc=com
+
+dn: uid=xhill,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: xhill
+cn: Xan Hill
+givenName: Xan
+sn: Hill
+mail: xan.hill@example.com
+title: Product Manager
+departmentNumber: Product
+userPassword: password
+employeeType: active
+manager: uid=fwong,ou=People,dc=example,dc=com
+
+dn: uid=bwong,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: bwong
+cn: Ben Wong
+givenName: Ben
+sn: Wong
+mail: ben.wong@example.com
+title: Product Manager
+departmentNumber: Product
+userPassword: password
+employeeType: active
+manager: uid=fwong,ou=People,dc=example,dc=com
+
+dn: uid=gchen,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: gchen
+cn: Gus Chen
+givenName: Gus
+sn: Chen
+mail: gus.chen@example.com
+title: Product Manager
+departmentNumber: Product
+userPassword: password
+employeeType: active
+manager: uid=fwong,ou=People,dc=example,dc=com
+
+dn: uid=kchen,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: kchen
+cn: Kira Chen
+givenName: Kira
+sn: Chen
+mail: kira.chen@example.com
+title: Product Manager
+departmentNumber: Product
+userPassword: password
+employeeType: active
+manager: uid=fwong,ou=People,dc=example,dc=com
+
+dn: uid=shill,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: shill
+cn: Sam Hill
+givenName: Sam
+sn: Hill
+mail: sam.hill@example.com
+title: VP Design
+departmentNumber: Design
+userPassword: password
+employeeType: active
+manager: uid=cadler,ou=People,dc=example,dc=com
+
+dn: uid=ivega,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: ivega
+cn: Iris Vega
+givenName: Iris
+sn: Vega
+mail: iris.vega@example.com
+title: Brand Lead
+departmentNumber: Design
+userPassword: password
+employeeType: active
+manager: uid=shill,ou=People,dc=example,dc=com
+
+dn: uid=uevans,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: uevans
+cn: Uma Evans
+givenName: Uma
+sn: Evans
+mail: uma.evans@example.com
+title: Designer
+departmentNumber: Design
+userPassword: password
+employeeType: active
+manager: uid=ivega,ou=People,dc=example,dc=com
+
+dn: uid=hzhou,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: hzhou
+cn: Hana Zhou
+givenName: Hana
+sn: Zhou
+mail: hana.zhou@example.com
+title: UX Researcher
+departmentNumber: Design
+userPassword: password
+employeeType: active
+manager: uid=ivega,ou=People,dc=example,dc=com
+
+dn: uid=ngarcia,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: ngarcia
+cn: Nico Garcia
+givenName: Nico
+sn: Garcia
+mail: nico.garcia@example.com
+title: UX Researcher
+departmentNumber: Design
+userPassword: password
+employeeType: active
+manager: uid=ivega,ou=People,dc=example,dc=com
+
+dn: uid=nlopez,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: nlopez
+cn: Nora Lopez
+givenName: Nora
+sn: Lopez
+mail: nora.lopez@example.com
+title: Designer
+departmentNumber: Design
+userPassword: password
+employeeType: active
+manager: uid=ivega,ou=People,dc=example,dc=com
+
+dn: uid=nortiz,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: nortiz
+cn: Nico Ortiz
+givenName: Nico
+sn: Ortiz
+mail: nico.ortiz@example.com
+title: UX Researcher
+departmentNumber: Design
+userPassword: password
+employeeType: active
+manager: uid=ivega,ou=People,dc=example,dc=com
+
+dn: uid=cbaker,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: cbaker
+cn: Carlos Baker
+givenName: Carlos
+sn: Baker
+mail: carlos.baker@example.com
+title: Designer
+departmentNumber: Design
+userPassword: password
+employeeType: active
+manager: uid=ivega,ou=People,dc=example,dc=com
+
+dn: uid=kzhou,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: kzhou
+cn: Kira Zhou
+givenName: Kira
+sn: Zhou
+mail: kira.zhou@example.com
+title: UX Researcher
+departmentNumber: Design
+userPassword: password
+employeeType: active
+manager: uid=ivega,ou=People,dc=example,dc=com
+
+dn: uid=hgarcia,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: hgarcia
+cn: Hana Garcia
+givenName: Hana
+sn: Garcia
+mail: hana.garcia@example.com
+title: Designer
+departmentNumber: Design
+userPassword: password
+employeeType: active
+manager: uid=ivega,ou=People,dc=example,dc=com
+
+dn: uid=uortiz,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: uortiz
+cn: Uma Ortiz
+givenName: Uma
+sn: Ortiz
+mail: uma.ortiz@example.com
+title: Designer
+departmentNumber: Design
+userPassword: password
+employeeType: active
+manager: uid=ivega,ou=People,dc=example,dc=com
+
+dn: uid=dnash,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: dnash
+cn: Dev Nash
+givenName: Dev
+sn: Nash
+mail: dev.nash@example.com
+title: Product Design Lead
+departmentNumber: Design
+userPassword: password
+employeeType: active
+manager: uid=shill,ou=People,dc=example,dc=com
+
+dn: uid=phill,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: phill
+cn: Pia Hill
+givenName: Pia
+sn: Hill
+mail: pia.hill@example.com
+title: UX Researcher
+departmentNumber: Design
+userPassword: password
+employeeType: active
+manager: uid=dnash,ou=People,dc=example,dc=com
+
+dn: uid=ozhou,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: ozhou
+cn: Omar Zhou
+givenName: Omar
+sn: Zhou
+mail: omar.zhou@example.com
+title: Designer
+departmentNumber: Design
+userPassword: password
+employeeType: active
+manager: uid=dnash,ou=People,dc=example,dc=com
+
+dn: uid=ausman,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: ausman
+cn: Anya Usman
+givenName: Anya
+sn: Usman
+mail: anya.usman@example.com
+title: Designer
+departmentNumber: Design
+userPassword: password
+employeeType: active
+manager: uid=dnash,ou=People,dc=example,dc=com
+
+dn: uid=hfox,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: hfox
+cn: Hana Fox
+givenName: Hana
+sn: Fox
+mail: hana.fox@example.com
+title: Designer
+departmentNumber: Design
+userPassword: password
+employeeType: active
+manager: uid=dnash,ou=People,dc=example,dc=com
+
+dn: uid=rpatel,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: rpatel
+cn: Rosa Patel
+givenName: Rosa
+sn: Patel
+mail: rosa.patel@example.com
+title: UX Researcher
+departmentNumber: Design
+userPassword: password
+employeeType: active
+manager: uid=dnash,ou=People,dc=example,dc=com
+
+dn: uid=mbaker,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: mbaker
+cn: Maya Baker
+givenName: Maya
+sn: Baker
+mail: maya.baker@example.com
+title: Designer
+departmentNumber: Design
+userPassword: password
+employeeType: active
+manager: uid=dnash,ou=People,dc=example,dc=com
+
+dn: uid=madler,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: madler
+cn: Marco Adler
+givenName: Marco
+sn: Adler
+mail: marco.adler@example.com
+title: Designer
+departmentNumber: Design
+userPassword: password
+employeeType: active
+manager: uid=dnash,ou=People,dc=example,dc=com
+
+dn: uid=pjones,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: pjones
+cn: Pia Jones
+givenName: Pia
+sn: Jones
+mail: pia.jones@example.com
+title: VP Operations
+departmentNumber: Operations
+userPassword: password
+employeeType: active
+manager: uid=cadler,ou=People,dc=example,dc=com
+
+dn: uid=nwong,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: nwong
+cn: Nora Wong
+givenName: Nora
+sn: Wong
+mail: nora.wong@example.com
+title: IT Lead
+departmentNumber: Operations
+userPassword: password
+employeeType: active
+manager: uid=pjones,ou=People,dc=example,dc=com
+
+dn: uid=revans,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: revans
+cn: Rosa Evans
+givenName: Rosa
+sn: Evans
+mail: rosa.evans@example.com
+title: Coordinator
+departmentNumber: Operations
+userPassword: password
+employeeType: active
+manager: uid=nwong,ou=People,dc=example,dc=com
+
+dn: uid=jgarcia,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: jgarcia
+cn: Jack Garcia
+givenName: Jack
+sn: Garcia
+mail: jack.garcia@example.com
+title: Analyst
+departmentNumber: Operations
+userPassword: password
+employeeType: active
+manager: uid=nwong,ou=People,dc=example,dc=com
+
+dn: uid=xxu,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: xxu
+cn: Xan Xu
+givenName: Xan
+sn: Xu
+mail: xan.xu@example.com
+title: Analyst
+departmentNumber: Operations
+userPassword: password
+employeeType: active
+manager: uid=nwong,ou=People,dc=example,dc=com
+
+dn: uid=kbaker,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: kbaker
+cn: Kai Baker
+givenName: Kai
+sn: Baker
+mail: kai.baker@example.com
+title: Coordinator
+departmentNumber: Operations
+userPassword: password
+employeeType: active
+manager: uid=nwong,ou=People,dc=example,dc=com
+
+dn: uid=xpatel,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: xpatel
+cn: Xan Patel
+givenName: Xan
+sn: Patel
+mail: xan.patel@example.com
+title: Analyst
+departmentNumber: Operations
+userPassword: password
+employeeType: active
+manager: uid=nwong,ou=People,dc=example,dc=com
+
+dn: uid=tfox,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: tfox
+cn: Tara Fox
+givenName: Tara
+sn: Fox
+mail: tara.fox@example.com
+title: Coordinator
+departmentNumber: Operations
+userPassword: password
+employeeType: active
+manager: uid=nwong,ou=People,dc=example,dc=com
+
+dn: uid=schen,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: schen
+cn: Sam Chen
+givenName: Sam
+sn: Chen
+mail: sam.chen@example.com
+title: Analyst
+departmentNumber: Operations
+userPassword: password
+employeeType: active
+manager: uid=nwong,ou=People,dc=example,dc=com
+
+dn: uid=bvega,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: bvega
+cn: Ben Vega
+givenName: Ben
+sn: Vega
+mail: ben.vega@example.com
+title: Analyst
+departmentNumber: Operations
+userPassword: password
+employeeType: active
+manager: uid=nwong,ou=People,dc=example,dc=com
+
+dn: uid=mdiaz,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: mdiaz
+cn: Maya Diaz
+givenName: Maya
+sn: Diaz
+mail: maya.diaz@example.com
+title: Analyst
+departmentNumber: Operations
+userPassword: password
+employeeType: active
+manager: uid=nwong,ou=People,dc=example,dc=com
+
+dn: uid=hsingh,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: hsingh
+cn: Hana Singh
+givenName: Hana
+sn: Singh
+mail: hana.singh@example.com
+title: Coordinator
+departmentNumber: Operations
+userPassword: password
+employeeType: active
+manager: uid=nwong,ou=People,dc=example,dc=com
+
+dn: uid=atran,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: atran
+cn: Amir Tran
+givenName: Amir
+sn: Tran
+mail: amir.tran@example.com
+title: Coordinator
+departmentNumber: Operations
+userPassword: password
+employeeType: active
+manager: uid=nwong,ou=People,dc=example,dc=com
+
+dn: uid=bnash,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: bnash
+cn: Bianca Nash
+givenName: Bianca
+sn: Nash
+mail: bianca.nash@example.com
+title: Support Lead
+departmentNumber: Operations
+userPassword: password
+employeeType: active
+manager: uid=pjones,ou=People,dc=example,dc=com
+
+dn: uid=wquist,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: wquist
+cn: Wren Quist
+givenName: Wren
+sn: Quist
+mail: wren.quist@example.com
+title: Coordinator
+departmentNumber: Operations
+userPassword: password
+employeeType: active
+manager: uid=bnash,ou=People,dc=example,dc=com
+
+dn: uid=igarcia,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: igarcia
+cn: Ivan Garcia
+givenName: Ivan
+sn: Garcia
+mail: ivan.garcia@example.com
+title: Specialist
+departmentNumber: Operations
+userPassword: password
+employeeType: active
+manager: uid=bnash,ou=People,dc=example,dc=com
+
+dn: uid=khill,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: khill
+cn: Kai Hill
+givenName: Kai
+sn: Hill
+mail: kai.hill@example.com
+title: Coordinator
+departmentNumber: Operations
+userPassword: password
+employeeType: active
+manager: uid=bnash,ou=People,dc=example,dc=com
+
+dn: uid=mevans,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: mevans
+cn: Maya Evans
+givenName: Maya
+sn: Evans
+mail: maya.evans@example.com
+title: Specialist
+departmentNumber: Operations
+userPassword: password
+employeeType: active
+manager: uid=bnash,ou=People,dc=example,dc=com
+
+dn: uid=jortiz,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: jortiz
+cn: Jade Ortiz
+givenName: Jade
+sn: Ortiz
+mail: jade.ortiz@example.com
+title: Coordinator
+departmentNumber: Operations
+userPassword: password
+employeeType: disabled
+manager: uid=bnash,ou=People,dc=example,dc=com
+
+dn: uid=badler,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: badler
+cn: Ben Adler
+givenName: Ben
+sn: Adler
+mail: ben.adler@example.com
+title: Specialist
+departmentNumber: Operations
+userPassword: password
+employeeType: active
+manager: uid=bnash,ou=People,dc=example,dc=com
+
+dn: uid=zsingh,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: zsingh
+cn: Zane Singh
+givenName: Zane
+sn: Singh
+mail: zane.singh@example.com
+title: Specialist
+departmentNumber: Operations
+userPassword: password
+employeeType: active
+manager: uid=bnash,ou=People,dc=example,dc=com
+
+dn: uid=breyes,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: breyes
+cn: Ben Reyes
+givenName: Ben
+sn: Reyes
+mail: ben.reyes@example.com
+title: Analyst
+departmentNumber: Operations
+userPassword: password
+employeeType: active
+manager: uid=bnash,ou=People,dc=example,dc=com
+
+dn: uid=sito,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: sito
+cn: Sam Ito
+givenName: Sam
+sn: Ito
+mail: sam.ito@example.com
+title: Analyst
+departmentNumber: Operations
+userPassword: password
+employeeType: active
+manager: uid=bnash,ou=People,dc=example,dc=com
+
+dn: uid=lchen,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: lchen
+cn: Leo Chen
+givenName: Leo
+sn: Chen
+mail: leo.chen@example.com
+title: Analyst
+departmentNumber: Operations
+userPassword: password
+employeeType: active
+manager: uid=bnash,ou=People,dc=example,dc=com
+
+dn: uid=ljones,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: ljones
+cn: Lena Jones
+givenName: Lena
+sn: Jones
+mail: lena.jones@example.com
+title: Analyst
+departmentNumber: Operations
+userPassword: password
+employeeType: active
+manager: uid=bnash,ou=People,dc=example,dc=com
+
+dn: uid=uwong,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: uwong
+cn: Uma Wong
+givenName: Uma
+sn: Wong
+mail: uma.wong@example.com
+title: Finance Lead
+departmentNumber: Operations
+userPassword: password
+employeeType: active
+manager: uid=pjones,ou=People,dc=example,dc=com
+
+dn: uid=tadler,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: tadler
+cn: Tara Adler
+givenName: Tara
+sn: Adler
+mail: tara.adler@example.com
+title: Coordinator
+departmentNumber: Operations
+userPassword: password
+employeeType: active
+manager: uid=uwong,ou=People,dc=example,dc=com
+
+dn: uid=vjones,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: vjones
+cn: Vik Jones
+givenName: Vik
+sn: Jones
+mail: vik.jones@example.com
+title: Coordinator
+departmentNumber: Operations
+userPassword: password
+employeeType: active
+manager: uid=uwong,ou=People,dc=example,dc=com
+
+dn: uid=idiaz,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: idiaz
+cn: Ivan Diaz
+givenName: Ivan
+sn: Diaz
+mail: ivan.diaz@example.com
+title: Coordinator
+departmentNumber: Operations
+userPassword: password
+employeeType: active
+manager: uid=uwong,ou=People,dc=example,dc=com
+
+dn: uid=vevans,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: vevans
+cn: Vik Evans
+givenName: Vik
+sn: Evans
+mail: vik.evans@example.com
+title: Analyst
+departmentNumber: Operations
+userPassword: password
+employeeType: active
+manager: uid=uwong,ou=People,dc=example,dc=com
+
+dn: uid=jtran,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: jtran
+cn: Jack Tran
+givenName: Jack
+sn: Tran
+mail: jack.tran@example.com
+title: Specialist
+departmentNumber: Operations
+userPassword: password
+employeeType: active
+manager: uid=uwong,ou=People,dc=example,dc=com
+
+dn: uid=kgarcia,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: kgarcia
+cn: Kira Garcia
+givenName: Kira
+sn: Garcia
+mail: kira.garcia@example.com
+title: Analyst
+departmentNumber: Operations
+userPassword: password
+employeeType: active
+manager: uid=uwong,ou=People,dc=example,dc=com
+
+dn: uid=rito,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: rito
+cn: Rosa Ito
+givenName: Rosa
+sn: Ito
+mail: rosa.ito@example.com
+title: Coordinator
+departmentNumber: Operations
+userPassword: password
+employeeType: active
+manager: uid=uwong,ou=People,dc=example,dc=com
+
+dn: uid=busman,ou=People,dc=example,dc=com
+objectClass: inetOrgPerson
+objectClass: top
+uid: busman
+cn: Bianca Usman
+givenName: Bianca
+sn: Usman
+mail: bianca.usman@example.com
+title: Analyst
+departmentNumber: Operations
+userPassword: password
+employeeType: active
+manager: uid=uwong,ou=People,dc=example,dc=com

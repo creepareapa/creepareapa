@@ -1,0 +1,68 @@
+app:
+  # Should be the same as backend.baseUrl when using the `app-backend` plugin.
+  baseUrl: http://localhost:7007
+
+backend:
+  # Note that the baseUrl should be the URL that the browser and other clients
+  # should use when communicating with the backend, i.e. it needs to be
+  # reachable not just from within the backend host, but from all of your
+  # callers. When its value is "http://localhost:7007", it's strictly private
+  # and can't be reached by others.
+  baseUrl: http://localhost:7007
+  # The listener can also be expressed as a single <host>:<port> string. In this case we bind to
+  # all interfaces, the most permissive setting. The right value depends on your specific deployment.
+  listen: ':7007'
+
+  # config options: https://node-postgres.com/apis/client
+  database:
+    client: pg
+    connection:
+      host: ${POSTGRES_HOST}
+      port: ${POSTGRES_PORT}
+      user: ${POSTGRES_USER}
+      password: ${POSTGRES_PASSWORD}
+      # TLS: set PGSSLMODE (e.g. require) in the environment; see
+      # https://www.postgresql.org/docs/current/libpq-ssl.html
+    # One schema per plugin inside one database, so no CREATEDB right is needed (works with a
+    # Crossplane claim and with managed AWS Postgres alike).
+    pluginDivisionMode: schema
+
+auth:
+  # Keycloak (federated to AD) only. No guest sign-in in production.
+  environment: production
+  providers:
+    oidc:
+      production:
+        metadataUrl: ${OIDC_METADATA_URL}
+        clientId: ${OIDC_CLIENT_ID}
+        clientSecret: ${OIDC_CLIENT_SECRET}
+        prompt: auto
+
+integrations:
+  gitlab:
+    - host: ${GITLAB_HOST}
+      token: ${GITLAB_TOKEN}
+
+catalog:
+  # GitLab is used ONLY to discover catalog-info.yaml files. People and teams (User/Group) are
+  # written by the org composer from AD + org-manager and are never read from repositories:
+  # the default catalog.rules do not allow User or Group from locations.
+  providers:
+    gitlab:
+      company:
+        host: ${GITLAB_HOST}
+        group: ${GITLAB_GROUP} # top-level group to scan, including subgroups
+        branch: main
+        fallbackBranch: master
+        entityFilename: catalog-info.yaml
+        skipForkedRepos: true
+        excludeRepos: []
+        schedule:
+          frequency: { minutes: 30 }
+          timeout: { minutes: 10 }
+          initialDelay: { seconds: 30 }
+  locations:
+    - type: file
+      target: ./templates/service-repo/template.yaml
+      rules:
+        - allow: [Template]

@@ -1,0 +1,105 @@
+import {
+  coreServices,
+  createBackendPlugin,
+  resolvePackagePath,
+} from '@backstage/backend-plugin-api';
+import { catalogServiceRef } from '@backstage/plugin-catalog-node';
+import { eventsServiceRef } from '@backstage/plugin-events-node';
+import { notificationService } from '@backstage/plugin-notifications-node';
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { createCatalogFactsProvider } from './catalogFacts';
+import { orgGroupResourceType } from './permissions';
+import { createRouter } from './router';
+import { OrgService } from './service';
+import { OrgStore } from './store';
+
+/** Topic the catalog org composer listens on to re-sync immediately. */
+export const ORG_CHANGED_TOPIC = 'org-manager.changed';
+
+/**
+ * Config (all optional):
+ *   orgManager.admins:   [entity names]  break-glass admins, needed to create the first org
+ *   orgManager.seedFile: path to JSON {groups, memberships} imported when the DB is empty
+ */
+export const orgManagerPlugin = createBackendPlugin({
+  pluginId: 'org-manager',
+  register(env) {
+    env.registerInit({
+      deps: {
+        logger: coreServices.logger,
+        config: coreServices.rootConfig,
+        database: coreServices.database,
+        httpRouter: coreServices.httpRouter,
+        httpAuth: coreServices.httpAuth,
+        userInfo: coreServices.userInfo,
+        auth: coreServices.auth,
+        catalog: catalogServiceRef,
+        events: eventsServiceRef,
+        lifecycle: coreServices.lifecycle,
+        scheduler: coreServices.scheduler,
+        permissions: coreServices.permissions,
+        permissionsRegistry: coreServices.permissionsRegistry,
+        notifications: notificationService,
+      },
+      async init({ logger, config, database, httpRouter, httpAuth, userInfo, auth, catalog, events, lifecycle, scheduler, notifications, permissions, permissionsRegistry }) {
+        const knex = await database.getClient();
+        if (!database.migrations?.skip) {
+          await knex.migrate.latest({
+            directory: resolvePackagePath('@internal/backstage-plugin-org-manager-backend', 'migrations'),
+          });
+        }
+
+        // Our router is not reachable until startup completes, so change events (e.g. from
+        // seeding) are held back until then; the startup hook announces the initial state.
+        let ready = false;
+        lifecycle.addStartupHook(async () => {
+          ready = true;
+          await events.publish({ topic: ORG_CHANGED_TOPIC, eventPayload: { reason: 'startup' } });
+        });
+
+        const service = new OrgService({
+          store: new OrgStore(knex),
+          facts: createCatalogFactsProvider(catalog, auth),
+          admins: config.getOptionalStringArray('orgManager.admins') ?? [],
+          escalateAfterDays: config.getOptionalNumber('orgManager.escalateAfterDays') ?? 7,
+          notify: async (user, payload) => {
+            await notifications.send({
+              recipients: { type: 'entity', entityRef: `user:default/${user}` },
+              payload,
+            });
+          },
+          onChange: async reason => {
+            if (!ready) return;
+            await events.publish({ topic: ORG_CHANGED_TOPIC, eventPayload: { reason } });
+          },
+        });
+
+        const seedFile = config.getOptionalString('orgManager.seedFile');
+        if (seedFile) {
+          const data = JSON.parse(await readFile(resolve(seedFile), 'utf8'));
+          const seeded = await service.seed(data);
+          logger.info(
+            seeded ? `Seeded org structure from ${seedFile}` : 'Org structure present; seed skipped',
+          );
+        }
+
+        // Nightly: end leavers' memberships, spot movers and drift, escalate unplaced people.
+        await scheduler.scheduleTask({
+          id: 'org-manager-nightly',
+          frequency: { hours: config.getOptionalNumber('orgManager.nightlyEveryHours') ?? 24 },
+          timeout: { minutes: 10 },
+          initialDelay: { minutes: 2 },
+          fn: async () => {
+            const r = await service.runNightly();
+            logger.info(`Nightly org checks: ${JSON.stringify(r)}`);
+          },
+        });
+
+        permissionsRegistry.addResourceType(orgGroupResourceType(() => service.authzContext()));
+
+        httpRouter.use(createRouter({ service, httpAuth, userInfo, permissions }));
+      },
+    });
+  },
+});

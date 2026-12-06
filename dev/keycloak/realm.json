@@ -1,0 +1,41 @@
+{
+  "realm": "example",
+  "enabled": true,
+  "clients": [
+    {
+      "clientId": "backstage",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "dev-backstage-secret",
+      "standardFlowEnabled": true,
+      "redirectUris": ["http://localhost:7007/api/auth/oidc/handler/frame"],
+      "webOrigins": ["http://localhost:3000", "http://localhost:7007"],
+      "defaultClientScopes": ["profile", "email"]
+    }
+  ],
+  "components": {
+    "org.keycloak.storage.UserStorageProvider": [
+      {
+        "name": "ad-ldap",
+        "providerId": "ldap",
+        "config": {
+          "vendor": ["other"],
+          "connectionUrl": ["ldap://ldap:389"],
+          "usersDn": ["ou=People,dc=example,dc=com"],
+          "bindDn": ["cn=admin,dc=example,dc=com"],
+          "bindCredential": ["admin"],
+          "authType": ["simple"],
+          "usernameLDAPAttribute": ["uid"],
+          "rdnLDAPAttribute": ["uid"],
+          "uuidLDAPAttribute": ["uid"],
+          "userObjectClasses": ["inetOrgPerson"],
+          "editMode": ["READ_ONLY"],
+          "importEnabled": ["true"],
+          "syncRegistrations": ["false"],
+          "fullSyncPeriod": ["-1"],
+          "changedSyncPeriod": ["-1"]
+        }
+      }
+    ]
+  }
+}
