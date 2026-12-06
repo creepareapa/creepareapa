@@ -85,3 +85,15 @@ never widen it. Requests, leaving a team, withdrawing a request and suggestions 
 - **New repos:** the `service-repo` template (`templates/service-repo/`) has an owner picker limited to Groups of type `team` and writes `spec.owner` into `catalog-info.yaml`.
 - **Existing repos:** `node scripts/bulk-catalog-info-mr.mjs --gitlab-url … --group … --backstage-url …` is a dry run that proposes an owner (the primary team most common among recent committers, matched by e-mail). Add `--apply` to open one merge request per confident project; unclear ones are listed as "needs a human". Needs `GITLAB_TOKEN` and `BACKSTAGE_TOKEN`.
   Tests: `node --test scripts/bulk-catalog-info-mr.test.mjs`. **Only tested against a local mock server, never a real GitLab, so run the dry run first.** The GitLab catalog and scaffolder modules are likewise only verified to load, not against a real instance.
+
+## Deployment (EKS, Argo CD, Helm, Crossplane)
+
+- `Dockerfile` (repo root as context): multi-stage, Node 24. `.gitlab-ci.yml`: test, chart lint, build+push to ECR, bump `image.tag` in `deploy/argocd/values/dev.yaml`; staging and prod are manual promotions.
+- `charts/backstage/`: Deployment, Service, ALB Ingress, IRSA ServiceAccount, ConfigMap, ExternalSecret, optional Crossplane Postgres claim. It is self-contained (not a wrapper around the upstream chart). Per-environment values: `deploy/argocd/values/{dev,staging,prod}.yaml`; `deploy/argocd/applicationset.yaml` creates one Application per environment (dev/staging auto-sync, prod manual).
+- **Postgres:** the chart only needs a Secret name (`postgres.secretName`, keys `host/port/username/password`). The Crossplane claim writes it today; a managed-AWS-Postgres composition can write the same Secret later with no chart change (set `postgres.crossplane.enabled: false`). Backstage uses `pluginDivisionMode: schema`.
+- **Secrets:** LDAP bind password, OIDC client secret, GitLab token and backend secret come from AWS Secrets Manager through External Secrets (`externalSecret.*`).
+- **Production auth:** Keycloak OIDC only; guest sign-in exists only in the local dev config.
+
+### What has and has not been verified
+- Verified: `helm lint` and `helm template` for all three environments; `kubeconform -strict` on the output (the ExternalSecret and Crossplane claim were skipped because their CRDs were not available); `yarn build:backend` produces the bundle the Dockerfile uses; `.gitlab-ci.yml` parses as YAML.
+- **Not verified:** the Docker image build (no Docker daemon here), the ApplicationSet against a real Argo CD, the CI pipeline, and anything against a cluster. Placeholders to replace: ECR URI, ACM certificate ARN, IAM role ARNs, hostnames, repo URL in the ApplicationSet, and the Crossplane `apiVersion`/`kind`/`parameters` (assumptions until you have your XRD).

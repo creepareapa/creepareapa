@@ -1,0 +1,81 @@
+# Defaults. Per-environment overrides live in deploy/argocd/values/<env>.yaml.
+replicaCount: 1
+
+image:
+  repository: ""            # e.g. 123456789012.dkr.ecr.eu-west-1.amazonaws.com/backstage
+  tag: ""                   # bumped by CI in deploy/argocd/values/<env>.yaml
+  pullPolicy: IfNotPresent
+
+serviceAccount:
+  create: true
+  name: ""
+  # IRSA: ARN of the IAM role the pod assumes (S3 for TechDocs etc.). Empty = none.
+  roleArn: ""
+
+# Public URL, used for app.baseUrl and backend.baseUrl.
+baseUrl: ""
+
+ingress:
+  enabled: true
+  className: alb
+  host: ""
+  annotations:
+    alb.ingress.kubernetes.io/scheme: internal
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTPS":443}]'
+    alb.ingress.kubernetes.io/healthcheck-path: /.backstage/health/v1/liveness
+    alb.ingress.kubernetes.io/certificate-arn: ""
+
+resources:
+  requests: { cpu: 250m, memory: 512Mi }
+  limits: { memory: 1Gi }
+
+# Non-secret settings, rendered into the container environment.
+config:
+  nodeEnv: production
+  ldapUrl: ""               # ldaps://ad.example.com
+  ldapBindDn: ""
+  orgLdapAttributes: ad
+  gitlabHost: ""
+  gitlabGroup: ""
+  oidcMetadataUrl: ""       # https://keycloak.example.com/realms/<realm>/.well-known/openid-configuration
+  oidcClientId: backstage
+  orgStructureFile: ""      # optional: only used while the org-manager DB is empty
+  # Extra app-config merged on top (YAML string), e.g. orgManager.admins.
+  extraAppConfig: ""
+
+postgres:
+  # Existing Secret holding the connection details. Written by the Crossplane claim below now,
+  # and by the managed-AWS-Postgres composition later: the chart only knows the secret NAME and
+  # these keys, so the move needs no chart change.
+  secretName: backstage-postgres
+  keys:
+    host: host
+    port: port
+    user: username
+    password: password
+  crossplane:
+    # Create the claim from this chart. Disable once the database is provisioned elsewhere.
+    enabled: false
+    apiVersion: database.example.org/v1alpha1   # ASSUMPTION: replace with your XRD's group/version
+    kind: PostgreSQLInstance                     # ASSUMPTION: replace with your claim kind
+    storageGB: 20
+    # Anything else your composition expects, passed through under spec.parameters.
+    parameters: {}
+
+# Secrets for LDAP bind password, OIDC client secret and GitLab token, synced by External Secrets.
+externalSecret:
+  enabled: true
+  secretName: backstage-app-secrets
+  storeRef:
+    kind: ClusterSecretStore
+    name: aws-secrets-manager
+  # Remote key in AWS Secrets Manager holding a JSON object with the properties below.
+  remoteKey: ""             # e.g. backstage/prod
+  properties:
+    LDAP_BIND_PASSWORD: ldap_bind_password
+    OIDC_CLIENT_SECRET: oidc_client_secret
+    GITLAB_TOKEN: gitlab_token
+    BACKEND_SECRET: backend_secret
+
+# Keep the org-manager's file/in-memory state out of production: Postgres is required.

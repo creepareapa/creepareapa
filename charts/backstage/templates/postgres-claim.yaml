@@ -1,0 +1,18 @@
+{{- if .Values.postgres.crossplane.enabled }}
+# ASSUMPTION: the claim kind, group and parameter names depend on your Crossplane XRD.
+# Adjust values.postgres.crossplane to match it; the rest of the chart only needs the
+# connection secret (postgres.secretName) that the composition writes.
+apiVersion: {{ .Values.postgres.crossplane.apiVersion }}
+kind: {{ .Values.postgres.crossplane.kind }}
+metadata:
+  name: {{ include "backstage.name" . }}-postgres
+  labels: {{- include "backstage.labels" . | nindent 4 }}
+spec:
+  parameters:
+    storageGB: {{ .Values.postgres.crossplane.storageGB }}
+    {{- with .Values.postgres.crossplane.parameters }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+  writeConnectionSecretToRef:
+    name: {{ .Values.postgres.secretName }}
+{{- end }}
