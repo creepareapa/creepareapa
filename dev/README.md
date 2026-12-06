@@ -103,3 +103,11 @@ Sample data and dev-only settings live in `backstage/app-config.dev.yaml` (loade
 The production image copies none of them, `app-config.production.yaml` sets `orgComposer.attributes: ad` and no seed file,
 the org-manager backend refuses to start with `orgManager.seedFile` set when `NODE_ENV=production` (override: `orgManager.allowSeedInProduction: true`
 for a deliberate first import), and `packages/backend/src/productionConfig.test.ts` fails CI if production config references sample paths or localhost targets.
+
+## Sample catalog (development only)
+`dev/catalog/entities.yaml` holds 92 generated entities (12 Systems, 36 Components, 24 APIs, 20 Resources) owned by the sample teams, loaded by `app-config.yaml` only.
+Regenerate after changing `sample-org/structure.json`:
+
+    python3 dev/scripts/generate_sample_catalog.py sample-org/structure.json dev/catalog/entities.yaml
+
+Planted on purpose so the checks have work to do: 4 components owned by groups that no longer exist (`former-*`; the nightly check raises `owner-missing`, ownership coverage 96%), one `dependsOn` cycle, one deprecated and one experimental component.

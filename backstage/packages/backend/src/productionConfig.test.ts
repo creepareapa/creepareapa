@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parse } from 'yaml';
 
@@ -15,6 +15,15 @@ const prod = merge(load('app-config.yaml'), load('app-config.production.yaml'));
 // The public URLs are overridden per environment by the chart (extra app-config), so ignore them here.
 const { app: _app, backend, ...rest } = prod;
 const text = JSON.stringify({ ...rest, backend: { ...backend, baseUrl: undefined } });
+
+describe('base (development) config', () => {
+  it('only lists sample catalog files that exist', () => {
+    const base = load('app-config.yaml');
+    const files = (base.catalog.locations as any[]).filter(l => l.type === 'file').map(l => String(l.target));
+    expect(files.some(f => f.endsWith('dev/catalog/entities.yaml'))).toBe(true);
+    for (const f of files) expect(existsSync(resolve(__dirname, '..', f))).toBe(true);
+  });
+});
 
 describe('production config contains no sample or dev-only data', () => {
   it('has no org seed file and uses the real directory attribute names', () => {

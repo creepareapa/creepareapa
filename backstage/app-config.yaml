@@ -222,9 +222,14 @@ catalog:
   rules:
     - allow: [Component, System, API, Resource, Location]
   locations:
-    # Local example data, file locations are relative to the backend process, typically `packages/backend`
+    # DEVELOPMENT ONLY sample catalog (Systems, Components, APIs, Resources owned by the sample teams).
+    # Regenerate with dev/scripts/generate_sample_catalog.py. app-config.production.yaml replaces this
+    # whole list, the production image does not contain dev/, and a test enforces both.
+    # File locations are relative to the backend process, typically `packages/backend`.
     - type: file
-      target: ../../examples/entities.yaml
+      target: ../../../dev/catalog/entities.yaml
+      rules:
+        - allow: [System, Component, API, Resource]
 
     # Local example template
     - type: file
