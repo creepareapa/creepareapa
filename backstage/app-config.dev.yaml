@@ -1,0 +1,8 @@
+# DEVELOPMENT ONLY. Loaded by `yarn start` (see package.json); never by the production image
+# (Dockerfile does not copy it, and a test asserts production config has none of these values).
+orgComposer:
+  attributes: dev            # sample OpenLDAP attribute names
+
+orgManager:
+  # Sample org imported into an EMPTY database. Relative to the backend process (packages/backend).
+  seedFile: ../../../sample-org/structure.json

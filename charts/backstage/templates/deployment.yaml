@@ -36,10 +36,9 @@ spec:
               containerPort: 7007
           env:
             - { name: NODE_ENV, value: {{ .Values.config.nodeEnv | quote }} }
+            - { name: APP_BASE_URL, value: {{ required "baseUrl is required" .Values.baseUrl | quote }} }
             - { name: LDAP_URL, value: {{ .Values.config.ldapUrl | quote }} }
             - { name: LDAP_BIND_DN, value: {{ .Values.config.ldapBindDn | quote }} }
-            - { name: ORG_LDAP_ATTRIBUTES, value: {{ .Values.config.orgLdapAttributes | quote }} }
-            - { name: ORG_STRUCTURE_FILE, value: {{ .Values.config.orgStructureFile | quote }} }
             - { name: GITLAB_HOST, value: {{ .Values.config.gitlabHost | quote }} }
             - { name: GITLAB_GROUP, value: {{ .Values.config.gitlabGroup | quote }} }
             - { name: OIDC_METADATA_URL, value: {{ .Values.config.oidcMetadataUrl | quote }} }

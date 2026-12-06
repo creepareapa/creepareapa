@@ -265,14 +265,13 @@ mcpActions:
   description: 'Tools for managing your software catalog, creating new services from templates, and exploring your developer portal' # optional
 
 # Org composer: merges directory facts (catalog.providers.ldapOrg) with the declared
-# org structure. `attributes`: "ad" (Active Directory) | "dev" (sample OpenLDAP) | object.
+# org structure. `attributes` defaults to "ad" (Active Directory); the sample OpenLDAP mapping
+# ("dev") is set only in app-config.dev.yaml, never here.
 orgComposer:
-  attributes: ${ORG_LDAP_ATTRIBUTES}
   # Structure and memberships come from the org-manager plugin's database.
   structureSource: api
 
-# Org structure authoring. `seedFile` is imported only while the database is empty.
+# Org structure authoring. Sample data (`seedFile`) is dev-only: see app-config.dev.yaml.
 orgManager:
-  seedFile: ${ORG_STRUCTURE_FILE}
   # Break-glass admins (entity names). Normal admins are leads of the root organisation.
   admins: []

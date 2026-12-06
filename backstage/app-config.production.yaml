@@ -12,6 +12,9 @@ backend:
   # The listener can also be expressed as a single <host>:<port> string. In this case we bind to
   # all interfaces, the most permissive setting. The right value depends on your specific deployment.
   listen: ':7007'
+  # Same origin as the portal (set per environment by the chart). Never the dev localhost origin.
+  cors:
+    origin: ${APP_BASE_URL}
 
   # config options: https://node-postgres.com/apis/client
   database:
@@ -66,3 +69,7 @@ catalog:
       target: ./templates/service-repo/template.yaml
       rules:
         - allow: [Template]
+
+# Real directory attribute names (Active Directory). Never the sample mapping.
+orgComposer:
+  attributes: ad

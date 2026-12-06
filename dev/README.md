@@ -10,7 +10,7 @@ unassigned new joiners). Regenerate both with:
 
     docker compose -f dev/docker-compose.yml up -d      # Postgres, OpenLDAP, Keycloak (-> LDAP)
     cd backstage
-    set -a; . ./dev.env; set +a                         # LDAP/OIDC settings for the stack above
+    set -a; . ./dev.env; set +a                         # LDAP/OIDC settings for the stack above (sample org: app-config.dev.yaml)
     yarn install && yarn start                          # Node 24+ required
 
 Sign in via Keycloak as any sample user (uid from the LDIF, password `password`).
@@ -67,7 +67,7 @@ To try it, start with an empty structure file and make yourself admin in `app-co
     orgManager:
       admins: [cadler]
 
-and point `ORG_STRUCTURE_FILE` at a file containing `{"groups":[],"memberships":[]}`.
+and set `orgManager.seedFile` in `app-config.local.yaml` to a file containing `{"groups":[],"memberships":[]}`.
 
 ### Permissions
 
@@ -97,3 +97,9 @@ never widen it. Requests, leaving a team, withdrawing a request and suggestions 
 ### What has and has not been verified
 - Verified: `helm lint` and `helm template` for all three environments; `kubeconform -strict` on the output (the ExternalSecret and Crossplane claim were skipped because their CRDs were not available); `yarn build:backend` produces the bundle the Dockerfile uses; `.gitlab-ci.yml` parses as YAML.
 - **Not verified:** the Docker image build (no Docker daemon here), the ApplicationSet against a real Argo CD, the CI pipeline, and anything against a cluster. Placeholders to replace: ECR URI, ACM certificate ARN, IAM role ARNs, hostnames, repo URL in the ApplicationSet, and the Crossplane `apiVersion`/`kind`/`parameters` (assumptions until you have your XRD).
+
+## Sample data never reaches production
+Sample data and dev-only settings live in `backstage/app-config.dev.yaml` (loaded only by `yarn start`), `sample-org/` and `dev/`.
+The production image copies none of them, `app-config.production.yaml` sets `orgComposer.attributes: ad` and no seed file,
+the org-manager backend refuses to start with `orgManager.seedFile` set when `NODE_ENV=production` (override: `orgManager.allowSeedInProduction: true`
+for a deliberate first import), and `packages/backend/src/productionConfig.test.ts` fails CI if production config references sample paths or localhost targets.

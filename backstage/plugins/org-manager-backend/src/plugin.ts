@@ -22,6 +22,16 @@ export const ORG_CHANGED_TOPIC = 'org-manager.changed';
  *   orgManager.admins:   [entity names]  break-glass admins, needed to create the first org
  *   orgManager.seedFile: path to JSON {groups, memberships} imported when the DB is empty
  */
+/** Sample/seed data must never be imported into a production database by accident. */
+export function assertSeedAllowed(seedFile: string | undefined, nodeEnv: string | undefined, allow?: boolean) {
+  if (seedFile && nodeEnv === 'production' && !allow) {
+    throw new Error(
+      `orgManager.seedFile (${seedFile}) is set while NODE_ENV=production. Seed files are for development; ` +
+        'remove it, or set orgManager.allowSeedInProduction: true for a deliberate first-time import.',
+    );
+  }
+}
+
 export const orgManagerPlugin = createBackendPlugin({
   pluginId: 'org-manager',
   register(env) {
@@ -76,6 +86,7 @@ export const orgManagerPlugin = createBackendPlugin({
         });
 
         const seedFile = config.getOptionalString('orgManager.seedFile');
+        assertSeedAllowed(seedFile, process.env.NODE_ENV, config.getOptionalBoolean('orgManager.allowSeedInProduction'));
         if (seedFile) {
           const data = JSON.parse(await readFile(resolve(seedFile), 'utf8'));
           const seeded = await service.seed(data);

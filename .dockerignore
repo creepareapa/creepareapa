@@ -4,3 +4,5 @@ backstage/packages/*/dist
 backstage/app-config.local.yaml
 dev
 .git
+sample-org
+backstage/app-config.dev.yaml

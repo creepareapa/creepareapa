@@ -35,13 +35,11 @@ config:
   nodeEnv: production
   ldapUrl: ""               # ldaps://ad.example.com
   ldapBindDn: ""
-  orgLdapAttributes: ad
   gitlabHost: ""
   gitlabGroup: ""
   oidcMetadataUrl: ""       # https://keycloak.example.com/realms/<realm>/.well-known/openid-configuration
   oidcClientId: backstage
-  orgStructureFile: ""      # optional: only used while the org-manager DB is empty
-  # Extra app-config merged on top (YAML string), e.g. orgManager.admins.
+  # Extra app-config merged on top (YAML string). Must set orgManager.admins (first admins) here.
   extraAppConfig: ""
 
 postgres:

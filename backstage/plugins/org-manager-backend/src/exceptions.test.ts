@@ -44,3 +44,12 @@ describe('raise', () => {
     expect(raise([done], [f('manager-changed', 'u')]).reopen).toHaveLength(1);
   });
 });
+
+describe('one row per (code, subject)', () => {
+  it('collapses a person tripping the same rule in several teams instead of inserting twice', () => {
+    const p = reconcile([], [f('leaver-membership', 'u'), f('leaver-membership', 'u'), f('leaver-membership', 'u')], ownsAll);
+    expect(p.insert).toHaveLength(1);
+    expect(p.insert[0].detail).toBe('now (+2 more)');
+    expect(raise([], [f('x', 'u'), f('x', 'u')]).insert).toHaveLength(1);
+  });
+});
