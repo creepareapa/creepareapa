@@ -4,7 +4,7 @@ import { eventsServiceRef } from '@backstage/plugin-events-node';
 import { readProviderConfigs } from '@backstage/plugin-catalog-backend-module-ldap';
 import { resolve } from 'node:path';
 import { OrgComposerEntityProvider } from './OrgComposerEntityProvider';
-import { ApiStructureSource, FileStructureSource } from './structureSource';
+import { ApiIssueSink, ApiStructureSource, FileStructureSource } from './structureSource';
 import { OrgStructureSource } from './types';
 import { createFactsUserTransformer, resolveFactAttributes } from './ldapFacts';
 
@@ -65,6 +65,7 @@ export const catalogModuleOrgComposer = createBackendModule({
           source,
           userTransformer: createFactsUserTransformer(attributes),
           logger,
+          ...(mode === 'api' ? { issueSink: new ApiIssueSink({ discovery, auth }) } : {}),
         });
         catalog.addEntityProvider(provider);
 

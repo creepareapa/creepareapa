@@ -16,6 +16,8 @@ import {
   lineage,
 } from './authz';
 import { FactsProvider } from './catalogFacts';
+import { runChecks, userRef } from './checks';
+import { ExceptionRow, Found, raise, reconcile } from './exceptions';
 import { Draft, DraftOptions, draftProblems, proposeDraft } from './bootstrap';
 import { OrgStore, StoredDraft, isLive } from './store';
 import { suggestProfessions, suggestTeams } from './suggestions';
@@ -38,6 +40,11 @@ export interface ServiceOptions {
   admins: string[];
   /** Called after every committed change so the catalog can re-sync promptly. */
   onChange(reason: string): Promise<void> | void;
+  /** Tell a person about something (Backstage notifications). Optional. */
+  notify?(user: string, payload: { title: string; description: string; link?: string }): Promise<void>;
+  /** Days an unplaced person waits before their AD manager is asked. Default 7. */
+  escalateAfterDays?: number;
+  now?(): Date;
 }
 
 const isProfGroup = (ctx: AuthzContext, name: string) => ctx.groups.get(name)?.type === 'profession';
@@ -919,6 +926,165 @@ export class OrgService {
       });
     });
     await this.changed('bootstrap.apply');
+  }
+
+  // ---- exceptions and the nightly job ---------------------------------------
+
+  /** The composer reports every issue it found, after each sync. It owns closing its own rows. */
+  async ingestIssues(issues: { severity: 'info' | 'warning' | 'error'; code: string; subject: string; message: string }[]) {
+    const found: Found[] = issues.map(i => ({
+      code: i.code, subject: i.subject, severity: i.severity, detail: i.message,
+      ...(i.subject.startsWith('group:') ? { team: i.subject.split('/').pop() } : {}),
+    }));
+    const existing = await this.o.store.listExceptions({ source: 'composer' });
+    await this.o.store.applyPlan(reconcile(existing, found, r => r.source === 'composer'), 'composer');
+  }
+
+  private now() {
+    return this.o.now?.() ?? new Date();
+  }
+
+  private leadOf(ctxMemberships: Membership[], team: string | undefined) {
+    return team ? ctxMemberships.find(m => m.team === team && m.role !== 'member')?.user : undefined;
+  }
+
+  private async tell(user: string | undefined, title: string, description: string) {
+    if (!user || !this.o.notify) return;
+    try {
+      await this.o.notify(user, { title, description, link: '/org-manager/health' });
+    } catch {
+      /* a notification failure must never fail the job */
+    }
+  }
+
+  /**
+   * The nightly rules. Automatic: ending leavers' memberships. Everything else is surfaced as an
+   * exception for a person to decide, and clears itself when the condition does.
+   */
+  async runNightly(): Promise<{ leavers: number; movers: number; found: number; escalated: number }> {
+    const { users, groups, open } = await this.context();
+    const [snapshots, owned] = await Promise.all([
+      this.o.store.listSnapshots(),
+      this.o.facts.listOwnedEntities ? this.o.facts.listOwnedEntities() : Promise.resolve([]),
+    ]);
+    const now = this.now();
+    const res = runChecks({ users, groups, memberships: open, snapshots, owned, now });
+    const byName = new Map(users.map(x => [x.name, x]));
+    const live = open.filter(m => m.status === 'active' && isLive(m, now));
+
+    // leavers: end their memberships (the only automatic change), then tell people
+    for (const l of res.leavers) {
+      await this.o.store.transaction(async s => {
+        for (const m of l.memberships) await s.updateMembership(m.id, { endDate: now.toISOString(), primary: false });
+        await s.audit({
+          actor: 'system', action: 'member.leaver', subject: l.user,
+          details: { teams: l.memberships.map(m => m.team) },
+        });
+      });
+    }
+    const existingJob = await this.o.store.listExceptions({ source: 'job' });
+    const events: Found[] = [];
+    for (const l of res.leavers) {
+      const teams = [...new Set(l.memberships.map(m => m.team))];
+      const f: Found = {
+        code: 'leaver-ended', subject: userRef(l.user), team: teams[0], severity: 'info',
+        detail: `${byName.get(l.user)?.displayName ?? l.user} is disabled in the directory; their membership of ${teams.join(', ')} was ended.`,
+        assignTo: this.leadOf(live, teams[0]),
+      };
+      events.push(f);
+      for (const t of teams) await this.tell(this.leadOf(live, t), 'A team member has left', f.detail);
+    }
+    for (const mv of res.movers) {
+      const name = byName.get(mv.user)?.displayName ?? mv.user;
+      const f: Found = {
+        code: 'manager-changed', subject: userRef(mv.user), team: mv.team, severity: 'info',
+        detail: `${name}'s manager changed from ${mv.from ?? 'nobody'} to ${mv.to ?? 'nobody'}. Confirm their team still fits.`,
+        assignTo: mv.to ?? this.leadOf(live, mv.team),
+      };
+      events.push(f);
+      await this.tell(mv.to, 'A new report may need a team move', f.detail);
+      await this.tell(mv.from, 'A report changed manager', f.detail);
+    }
+    await this.o.store.applyPlan(raise(existingJob, events), 'job');
+
+    // state findings: close what cleared (and any manager-changed whose manager is now on the person's team)
+    const stateCodes = new Set(['team-manager-mismatch', 'title-profession-mismatch', 'owner-missing']);
+    const current = await this.o.store.listExceptions({ source: 'job' });
+    const plan = reconcile(current, res.state, r => stateCodes.has(r.code));
+    const teamOf = (u: string) => new Set(live.filter(m => m.user === u && groups.find(g => g.name === m.team)?.type === 'team').map(m => m.team));
+    for (const r of current.filter(x => x.code === 'manager-changed' && x.status === 'open')) {
+      const u = r.subject.split('/').pop()!;
+      const mgr = byName.get(u)?.manager;
+      const shared = mgr ? [...teamOf(mgr)].some(t => teamOf(u).has(t)) : false;
+      if (shared) plan.resolve.push(r.id);
+    }
+    await this.o.store.applyPlan(plan, 'job');
+
+    // escalation: unplaced for too long -> the person's AD manager is asked
+    const days = this.o.escalateAfterDays ?? 7;
+    let escalated = 0;
+    for (const r of await this.o.store.listExceptions({ status: 'open', source: 'composer' })) {
+      if (!['no-team', 'no-profession'].includes(r.code) || r.assignedTo) continue;
+      if (now.getTime() - new Date(r.firstSeen).getTime() < days * 86_400_000) continue;
+      const person = byName.get(r.subject.split('/').pop()!);
+      if (!person?.manager) continue;
+      await this.o.store.updateException(r.id, { assignedTo: person.manager });
+      await this.tell(person.manager, `${person.displayName} still needs a ${r.code === 'no-team' ? 'team' : 'profession'}`,
+        `${person.displayName} has had no ${r.code === 'no-team' ? 'team' : 'profession'} for over ${days} days. Please help them choose one.`);
+      escalated += 1;
+    }
+
+    await this.o.store.replaceSnapshots(res.snapshots);
+    if (res.leavers.length) await this.changed('member.leaver');
+    return { leavers: res.leavers.length, movers: res.movers.length, found: res.state.length, escalated };
+  }
+
+  private async canActOn(actor: string, r: ExceptionRow) {
+    const { ctx } = await this.context();
+    return isAdmin(ctx, actor) || r.assignedTo === actor || (!!r.team && leadsGroup(ctx, actor, r.team));
+  }
+
+  async listExceptions(actor: string, opts: { status?: string; code?: string } = {}) {
+    const { ctx, users } = await this.context();
+    const all = await this.o.store.listExceptions({ status: opts.status ?? 'open', ...(opts.code ? { code: opts.code } : {}) });
+    const rows = all.filter(r => isAdmin(ctx, actor) || r.assignedTo === actor || (!!r.team && leadsGroup(ctx, actor, r.team)));
+    const names = new Map(users.map(x => [x.name, x.displayName]));
+    return rows.map(r => ({ ...r, assignedToName: r.assignedTo ? names.get(r.assignedTo) ?? r.assignedTo : undefined }));
+  }
+
+  private async exception(id: number) {
+    const r = await this.o.store.getException(id);
+    if (!r) throw new NotFoundError(`exception ${id} not found`);
+    return r;
+  }
+
+  async assignException(actor: string, id: number, to: string) {
+    const r = await this.exception(id);
+    if (!(await this.canActOn(actor, r))) throw new NotAllowedError('you cannot change this item');
+    await this.requireActivePerson(to);
+    await this.o.store.updateException(id, { assignedTo: to });
+    await this.o.store.audit({ actor, action: 'exception.assign', subject: r.subject, team: r.team, details: { code: r.code, to } });
+    await this.tell(to, 'An org data item was assigned to you', r.detail);
+  }
+
+  async dismissException(actor: string, id: number, reason: string) {
+    const r = await this.exception(id);
+    if (!(await this.canActOn(actor, r))) throw new NotAllowedError('you cannot change this item');
+    if (!reason.trim()) throw new InputError('a reason is required to dismiss an item');
+    await this.o.store.updateException(id, { status: 'dismissed', dismissedReason: reason.trim() });
+    await this.o.store.audit({ actor, action: 'exception.dismiss', subject: r.subject, team: r.team, details: { code: r.code, reason } });
+  }
+
+  async resolveException(actor: string, id: number) {
+    const r = await this.exception(id);
+    if (!(await this.canActOn(actor, r))) throw new NotAllowedError('you cannot change this item');
+    await this.o.store.updateException(id, { status: 'resolved' });
+    await this.o.store.audit({ actor, action: 'exception.resolve', subject: r.subject, team: r.team, details: { code: r.code } });
+  }
+
+  async runChecksNow(actor: string) {
+    await this.requireAdmin(actor);
+    return this.runNightly();
   }
 
   // ---- seeding ---------------------------------------------------------

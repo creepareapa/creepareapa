@@ -79,3 +79,8 @@ export const ORG_ANNOTATIONS = {
   /** Comma separated user refs of a team's leads. */
   leads: 'orgmanager.io/leads',
 } as const;
+
+/** Where the composer reports what it found after each sync (the org-manager health data). */
+export interface OrgIssueSink {
+  publish(issues: OrgIssue[]): Promise<void>;
+}

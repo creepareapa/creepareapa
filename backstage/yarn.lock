@@ -5383,6 +5383,7 @@ __metadata:
     "@backstage/errors": "npm:^1.4.0"
     "@backstage/plugin-catalog-node": "npm:^3.0.0"
     "@backstage/plugin-events-node": "npm:^0.5.0"
+    "@backstage/plugin-notifications-node": "npm:^0.2.32"
     "@backstage/types": "npm:^1.2.2"
     "@internal/backstage-plugin-catalog-backend-module-org-composer": "workspace:^"
     "@types/express": "npm:^4.17.6"

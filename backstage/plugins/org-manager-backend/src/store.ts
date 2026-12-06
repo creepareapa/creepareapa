@@ -1,5 +1,7 @@
 import { Knex } from 'knex';
 import type { Draft } from './bootstrap';
+import type { ExceptionRow, Found, Plan } from './exceptions';
+import type { Snapshot } from './checks';
 import { AuditEntry, GroupRequest, Membership, OrgGroup } from './types';
 
 const bool = (v: unknown) => v === true || v === 1 || v === '1';
@@ -31,6 +33,24 @@ function toRequest(r: any): GroupRequest {
     status: r.status,
     ...(r.decided_by ? { decidedBy: r.decided_by } : {}),
     createdAt: iso(r.created_at),
+  };
+}
+
+function toException(r: any): ExceptionRow {
+  return {
+    id: r.id,
+    code: r.code,
+    subject: r.subject,
+    ...(r.team ? { team: r.team } : {}),
+    severity: r.severity,
+    detail: r.detail,
+    source: r.source,
+    status: r.status,
+    firstSeen: iso(r.first_seen)!,
+    lastSeen: iso(r.last_seen)!,
+    ...(r.assigned_to ? { assignedTo: r.assigned_to } : {}),
+    ...(r.dismissed_reason ? { dismissedReason: r.dismissed_reason } : {}),
+    ...(r.resolved_at ? { resolvedAt: iso(r.resolved_at) } : {}),
   };
 }
 
@@ -176,6 +196,72 @@ export class OrgStore {
       ...(patch.status ? { status: patch.status } : {}),
       updated_at: this.db.fn.now(),
     });
+  }
+
+  // ---- exceptions and snapshots -----------------------------------------------
+
+  async listExceptions(opts: { status?: string; code?: string; source?: string } = {}): Promise<ExceptionRow[]> {
+    const q = this.db('exceptions').orderBy('id');
+    if (opts.status) q.where({ status: opts.status });
+    if (opts.code) q.where({ code: opts.code });
+    if (opts.source) q.where({ source: opts.source });
+    return (await q).map(toException);
+  }
+
+  async getException(id: number): Promise<ExceptionRow | undefined> {
+    const r = await this.db('exceptions').where({ id }).first();
+    return r ? toException(r) : undefined;
+  }
+
+  async updateException(
+    id: number,
+    patch: { status?: ExceptionRow['status']; assignedTo?: string | null; dismissedReason?: string | null },
+  ) {
+    await this.db('exceptions').where({ id }).update({
+      ...(patch.status ? { status: patch.status, resolved_at: patch.status === 'resolved' ? this.db.fn.now() : null } : {}),
+      ...('assignedTo' in patch ? { assigned_to: patch.assignedTo } : {}),
+      ...('dismissedReason' in patch ? { dismissed_reason: patch.dismissedReason } : {}),
+    });
+  }
+
+  /** Apply a reconcile/raise plan. `source` stamps new rows. */
+  async applyPlan(plan: Plan, source: ExceptionRow['source']): Promise<void> {
+    const cols = (f: Found) => ({
+      team: f.team ?? null, severity: f.severity, detail: f.detail, last_seen: this.db.fn.now(),
+    });
+    for (const f of plan.insert) {
+      await this.db('exceptions').insert({
+        code: f.code, subject: f.subject, source, assigned_to: f.assignTo ?? null, ...cols(f),
+      });
+    }
+    for (const t of plan.touch) await this.db('exceptions').where({ id: t.id }).update(cols(t.found));
+    for (const t of plan.reopen) {
+      await this.db('exceptions').where({ id: t.id }).update({
+        ...cols(t.found), status: 'open', resolved_at: null, dismissed_reason: null,
+        first_seen: this.db.fn.now(), assigned_to: t.found.assignTo ?? null,
+      });
+    }
+    for (const id of plan.resolve) {
+      await this.db('exceptions').where({ id }).update({ status: 'resolved', resolved_at: this.db.fn.now() });
+    }
+  }
+
+  async listSnapshots(): Promise<Map<string, Snapshot>> {
+    const rows = await this.db('user_snapshot');
+    return new Map(rows.map((r: any) => [r.user, {
+      ...(r.manager ? { manager: r.manager } : {}),
+      ...(r.department ? { department: r.department } : {}),
+      ...(r.title ? { title: r.title } : {}),
+      enabled: bool(r.enabled),
+    }]));
+  }
+
+  async replaceSnapshots(snaps: Map<string, Snapshot>) {
+    await this.db('user_snapshot').delete();
+    const rows = [...snaps].map(([user, s]) => ({
+      user, manager: s.manager ?? null, department: s.department ?? null, title: s.title ?? null, enabled: s.enabled,
+    }));
+    for (let i = 0; i < rows.length; i += 200) await this.db('user_snapshot').insert(rows.slice(i, i + 200));
   }
 
   async deleteGroup(name: string): Promise<void> {

@@ -6,6 +6,8 @@ import { UserFacts } from './types';
 export interface FactsProvider {
   listUsers(): Promise<UserFacts[]>;
   getUser(name: string): Promise<UserFacts | undefined>;
+  /** Catalog entities that should have an owner (for the ownership check). */
+  listOwnedEntities?(): Promise<{ ref: string; owner?: string }[]>;
 }
 
 const nameOf = (ref?: string) => ref?.split('/').pop();
@@ -48,6 +50,17 @@ export function createCatalogFactsProvider(
   return {
     async listUsers() {
       return (await load()).users;
+    },
+    async listOwnedEntities() {
+      const credentials = await auth.getOwnServiceCredentials();
+      const { items } = await catalog.getEntities(
+        { filter: { kind: ['Component', 'System', 'API', 'Resource'] }, fields: ['kind', 'metadata.name', 'metadata.namespace', 'spec.owner'] },
+        { credentials },
+      );
+      return items.map(e => ({
+        ref: `${e.kind.toLowerCase()}:${e.metadata.namespace ?? 'default'}/${e.metadata.name}`,
+        owner: (e.spec as any)?.owner as string | undefined,
+      }));
     },
     async getUser(name) {
       const c = await load();

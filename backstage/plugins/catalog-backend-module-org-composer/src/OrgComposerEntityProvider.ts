@@ -11,7 +11,7 @@ import {
   readLdapOrg,
 } from '@backstage/plugin-catalog-backend-module-ldap';
 import { composeOrg } from './compose';
-import { OrgIssue, OrgStructureSource } from './types';
+import { OrgIssue, OrgIssueSink, OrgStructureSource } from './types';
 
 export interface OrgComposerOptions {
   id: string;
@@ -19,6 +19,8 @@ export interface OrgComposerOptions {
   source: OrgStructureSource;
   userTransformer: UserTransformer;
   logger: LoggerService;
+  /** Receives every sync's issues so one rule engine feeds logs and the health page. */
+  issueSink?: OrgIssueSink;
 }
 
 /**
@@ -97,6 +99,15 @@ export class OrgComposerEntityProvider implements EntityProvider {
         entity: withLocation(this.options.id, entity),
       })),
     });
+
+    if (this.options.issueSink) {
+      try {
+        await this.options.issueSink.publish(issues);
+      } catch (e) {
+        // reporting is best-effort: a down org-manager must never block the catalog sync
+        logger.warn(`Could not report org issues: ${(e as Error).message}`);
+      }
+    }
 
     const errors = issues.filter(i => i.severity === 'error').length;
     logger.info(

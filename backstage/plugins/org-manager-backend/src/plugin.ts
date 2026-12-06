@@ -5,6 +5,7 @@ import {
 } from '@backstage/backend-plugin-api';
 import { catalogServiceRef } from '@backstage/plugin-catalog-node';
 import { eventsServiceRef } from '@backstage/plugin-events-node';
+import { notificationService } from '@backstage/plugin-notifications-node';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { createCatalogFactsProvider } from './catalogFacts';
@@ -35,8 +36,10 @@ export const orgManagerPlugin = createBackendPlugin({
         catalog: catalogServiceRef,
         events: eventsServiceRef,
         lifecycle: coreServices.lifecycle,
+        scheduler: coreServices.scheduler,
+        notifications: notificationService,
       },
-      async init({ logger, config, database, httpRouter, httpAuth, userInfo, auth, catalog, events, lifecycle }) {
+      async init({ logger, config, database, httpRouter, httpAuth, userInfo, auth, catalog, events, lifecycle, scheduler, notifications }) {
         const knex = await database.getClient();
         if (!database.migrations?.skip) {
           await knex.migrate.latest({
@@ -56,6 +59,13 @@ export const orgManagerPlugin = createBackendPlugin({
           store: new OrgStore(knex),
           facts: createCatalogFactsProvider(catalog, auth),
           admins: config.getOptionalStringArray('orgManager.admins') ?? [],
+          escalateAfterDays: config.getOptionalNumber('orgManager.escalateAfterDays') ?? 7,
+          notify: async (user, payload) => {
+            await notifications.send({
+              recipients: { type: 'entity', entityRef: `user:default/${user}` },
+              payload,
+            });
+          },
           onChange: async reason => {
             if (!ready) return;
             await events.publish({ topic: ORG_CHANGED_TOPIC, eventPayload: { reason } });
@@ -70,6 +80,18 @@ export const orgManagerPlugin = createBackendPlugin({
             seeded ? `Seeded org structure from ${seedFile}` : 'Org structure present; seed skipped',
           );
         }
+
+        // Nightly: end leavers' memberships, spot movers and drift, escalate unplaced people.
+        await scheduler.scheduleTask({
+          id: 'org-manager-nightly',
+          frequency: { hours: config.getOptionalNumber('orgManager.nightlyEveryHours') ?? 24 },
+          timeout: { minutes: 10 },
+          initialDelay: { minutes: 2 },
+          fn: async () => {
+            const r = await service.runNightly();
+            logger.info(`Nightly org checks: ${JSON.stringify(r)}`);
+          },
+        });
 
         httpRouter.use(createRouter({ service, httpAuth, userInfo }));
       },

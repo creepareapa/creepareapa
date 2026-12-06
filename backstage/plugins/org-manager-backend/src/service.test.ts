@@ -418,4 +418,124 @@ describe('OrgService archiving', () => {
       await expect(service.applyDraft('boss', id)).rejects.toThrow(/excluded or missing/);
     });
   });
+  describe('exceptions and the nightly job', () => {
+    async function world() {
+      const knex = await databases.init('SQLITE_3');
+      await knex.migrate.latest({ directory: resolve(__dirname, '../migrations') });
+      let people: UserFacts[] = [
+        u('boss', { displayName: 'Boss' }),
+        u('lead', { manager: 'boss' }),
+        u('ann', { manager: 'lead' }), u('ben', { manager: 'lead' }),
+        u('newbie', { manager: 'lead' }),
+      ];
+      const sent: { user: string; title: string }[] = [];
+      let clock = new Date(); // rows are stamped by the database clock, so start from the real time
+      const facts: FactsProvider = {
+        listUsers: async () => people,
+        getUser: async n => people.find(x => x.name === n),
+        listOwnedEntities: async () => [{ ref: 'component:default/svc', owner: 'group:default/ghost' }],
+      };
+      const service = new OrgService({
+        store: new OrgStore(knex), facts, admins: [], onChange: () => undefined,
+        notify: async (user, p) => { sent.push({ user, title: p.title }); }, now: () => clock,
+      });
+      await service.seed({
+        groups: [
+          { name: 'acme', type: 'organization' },
+          { name: 'prod', type: 'product', parent: 'acme' },
+          { name: 'ta', type: 'team', parent: 'prod' },
+        ],
+        memberships: [
+          { user: 'boss', team: 'acme', role: 'lead', allocation: 0, primary: false },
+          { user: 'lead', team: 'ta', role: 'lead', allocation: 100, primary: true },
+          { user: 'ann', team: 'ta', role: 'member', allocation: 100, primary: true },
+          { user: 'ben', team: 'ta', role: 'member', allocation: 100, primary: true },
+        ],
+      });
+      return {
+        service, sent,
+        setPeople: (p: UserFacts[]) => { people = p; },
+        people: () => people,
+        advance: (days: number) => { clock = new Date(clock.getTime() + days * 86_400_000); },
+      };
+    }
+
+    it('stores composer issues, and closes the ones that stop being reported', async () => {
+      const w = await world();
+      await w.service.ingestIssues([
+        { severity: 'warning', code: 'no-team', subject: 'user:default/newbie', message: 'newbie has no team' },
+        { severity: 'warning', code: 'team-no-lead', subject: 'group:default/ta', message: 'ta has no lead' },
+      ]);
+      expect((await w.service.listExceptions('boss')).map(r => r.code).sort()).toEqual(['no-team', 'team-no-lead']);
+      await w.service.ingestIssues([]);
+      expect(await w.service.listExceptions('boss')).toEqual([]);
+      expect((await w.service.listExceptions('boss', { status: 'resolved' })).length).toBe(2);
+    });
+
+    it('ends a leaver\'s memberships automatically and tells their lead', async () => {
+      const w = await world();
+      await w.service.runNightly(); // first run records snapshots
+      w.setPeople(w.people().map(p => (p.name === 'ben' ? { ...p, enabled: false } : p)));
+      expect(await w.service.runNightly()).toMatchObject({ leavers: 1 });
+      const view = await w.service.getView('boss');
+      expect(view.memberships.some(m => m.user === 'ben')).toBe(false);
+      expect((await w.service.listExceptions('boss')).find(r => r.code === 'leaver-ended')).toMatchObject({ team: 'ta', assignedTo: 'lead' });
+      expect(w.sent.some(s => s.user === 'lead' && /left/.test(s.title))).toBe(true);
+      expect((await w.service.audit({ user: 'ben' })).some(e => e.action === 'member.leaver' && e.actor === 'system')).toBe(true);
+      await w.service.runNightly(); // nothing new the second night
+      expect((await w.service.listExceptions('boss')).filter(r => r.code === 'leaver-ended')).toHaveLength(1);
+    });
+
+    it('raises a mover item for old and new managers when a manager changes', async () => {
+      const w = await world();
+      await w.service.runNightly();
+      w.setPeople(w.people().map(p => (p.name === 'ann' ? { ...p, manager: 'boss' } : p)));
+      expect(await w.service.runNightly()).toMatchObject({ movers: 1 });
+      const item = (await w.service.listExceptions('boss')).find(r => r.code === 'manager-changed')!;
+      expect(item).toMatchObject({ subject: 'user:default/ann', assignedTo: 'boss', team: 'ta' });
+      expect(w.sent.map(s => s.user).sort()).toEqual(['boss', 'lead']);
+    });
+
+    it('flags a team/manager mismatch, and the item clears when the condition does', async () => {
+      const w = await world();
+      w.setPeople(w.people().map(p => (p.name === 'ann' ? { ...p, manager: 'boss' } : p)));
+      // boss is on no team, so nothing to judge; give them one that is not ann's
+      await w.service.createTeam('boss', { name: 'tb', parent: 'prod', lead: 'boss' });
+      await w.service.runNightly();
+      expect((await w.service.listExceptions('boss')).filter(r => r.code === 'team-manager-mismatch').map(r => r.subject)).toContain('user:default/ann');
+      await w.service.addMember('boss', { user: 'ann', team: 'tb' });
+      await w.service.runNightly();
+      expect((await w.service.listExceptions('boss')).filter(r => r.code === 'team-manager-mismatch').map(r => r.subject)).not.toContain('user:default/ann');
+    });
+
+    it('reports ownerless catalog entities', async () => {
+      const w = await world();
+      await w.service.runNightly();
+      expect((await w.service.listExceptions('boss')).find(r => r.code === 'owner-missing')?.subject).toBe('component:default/svc');
+    });
+
+    it('escalates a person who stays unplaced, to their AD manager, once', async () => {
+      const w = await world();
+      await w.service.ingestIssues([{ severity: 'warning', code: 'no-team', subject: 'user:default/newbie', message: 'no team' }]);
+      w.advance(3);
+      expect(await w.service.runNightly()).toMatchObject({ escalated: 0 });
+      w.advance(5);
+      expect(await w.service.runNightly()).toMatchObject({ escalated: 1 });
+      expect((await w.service.listExceptions('lead')).map(r => r.subject)).toEqual(['user:default/newbie']);
+      expect(w.sent.some(s => s.user === 'lead' && /still needs a team/.test(s.title))).toBe(true);
+      expect(await w.service.runNightly()).toMatchObject({ escalated: 0 });
+    });
+
+    it('lets an admin, the assignee or a team lead act on an item; nobody else', async () => {
+      const w = await world();
+      await w.service.ingestIssues([{ severity: 'warning', code: 'team-no-lead', subject: 'group:default/ta', message: 'x' }]);
+      const [item] = await w.service.listExceptions('boss');
+      await expect(w.service.dismissException('ann', item.id, 'because')).rejects.toThrow(/cannot change/);
+      await expect(w.service.dismissException('lead', item.id, ' ')).rejects.toThrow(/reason/);
+      await w.service.assignException('lead', item.id, 'ann');
+      await w.service.dismissException('ann', item.id, 'known gap'); // now the assignee
+      expect(await w.service.listExceptions('boss')).toEqual([]);
+      expect((await w.service.listExceptions('boss', { status: 'dismissed' }))[0]).toMatchObject({ dismissedReason: 'known gap' });
+    });
+  });
 });

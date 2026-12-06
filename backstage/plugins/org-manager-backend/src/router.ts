@@ -68,6 +68,14 @@ const schemas = {
     unassigned: z.array(name).max(20000),
     unclassified: z.array(name).max(20000),
   }),
+  issues: z.object({
+    issues: z.array(z.object({
+      severity: z.enum(['info', 'warning', 'error']), code: z.string().max(80),
+      subject: z.string().max(300), message: z.string().max(2000),
+    })).max(20000),
+  }),
+  assign: z.object({ to: name }),
+  dismiss: z.object({ reason: z.string().min(1).max(1000) }),
   professionGroupRequest: z.object({
     name,
     displayName: z.string().min(1).max(200),
@@ -181,6 +189,34 @@ export function createRouter(deps: {
   router.post('/requests', async (req, res) => {
     const b = parse(schemas.request, req.body);
     res.status(201).json(await service.requestJoin(await actor(req), b.team, b.allocation));
+  });
+
+  // The catalog composer reports what it found after every sync (service token only).
+  router.post('/internal/issues', async (req, res) => {
+    await httpAuth.credentials(req, { allow: ['service'] });
+    await service.ingestIssues(parse(schemas.issues, req.body).issues);
+    res.status(204).end();
+  });
+  router.get('/exceptions', async (req, res) => {
+    res.json(await service.listExceptions(await actor(req), {
+      status: typeof req.query.status === 'string' ? req.query.status : undefined,
+      code: typeof req.query.code === 'string' ? req.query.code : undefined,
+    }));
+  });
+  router.post('/exceptions/:id/assign', async (req, res) => {
+    await service.assignException(await actor(req), id(req), parse(schemas.assign, req.body).to);
+    res.status(204).end();
+  });
+  router.post('/exceptions/:id/dismiss', async (req, res) => {
+    await service.dismissException(await actor(req), id(req), parse(schemas.dismiss, req.body).reason);
+    res.status(204).end();
+  });
+  router.post('/exceptions/:id/resolve', async (req, res) => {
+    await service.resolveException(await actor(req), id(req));
+    res.status(204).end();
+  });
+  router.post('/checks/run', async (req, res) => {
+    res.json(await service.runChecksNow(await actor(req)));
   });
 
   router.post('/bootstrap/drafts', async (req, res) => {
