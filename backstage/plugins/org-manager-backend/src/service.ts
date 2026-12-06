@@ -174,6 +174,18 @@ export class OrgService {
   }
 
   /** The exact shape the catalog composer consumes: active memberships only. */
+  /** Groups, live active memberships and directory facts, for the read-only public API. */
+  async publicSnapshot() {
+    const { groups, open, users } = await this.context();
+    return {
+      groups,
+      memberships: open
+        .filter(m => m.status === 'active' && isLive(m))
+        .map(m => ({ user: m.user, team: m.team, role: m.role, allocation: m.allocation, primary: m.primary })),
+      users,
+    };
+  }
+
   async getComposerStructure(): Promise<OrgStructure> {
     const [groups, open] = await Promise.all([
       this.o.store.listGroups(),

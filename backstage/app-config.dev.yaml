@@ -6,3 +6,14 @@ orgComposer:
 orgManager:
   # Sample org imported into an EMPTY database. Relative to the backend process (packages/backend).
   seedFile: ../../../sample-org/structure.json
+
+backend:
+  auth:
+    externalAccess:
+      # Read-only token for trying the org API: curl -H "Authorization: Bearer dev-org-reader-token" \
+      #   http://localhost:7007/api/org-manager/v1/people
+      # Restricted to the org-manager plugin: it cannot call any other plugin's API.
+      - type: static
+        options: { token: dev-org-reader-token, subject: dev-org-reader }
+        accessRestrictions:
+          - plugin: org-manager

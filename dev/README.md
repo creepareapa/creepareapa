@@ -111,3 +111,37 @@ Regenerate after changing `sample-org/structure.json`:
     python3 dev/scripts/generate_sample_catalog.py sample-org/structure.json dev/catalog/entities.yaml
 
 Planted on purpose so the checks have work to do: 4 components owned by groups that no longer exist (`former-*`; the nightly check raises `owner-missing`, ownership coverage 96%), one `dependsOn` cycle, one deprecated and one experimental component.
+
+## Org data API for other applications
+Read-only, versioned, at `/api/org-manager/v1` (spec: `/api/org-manager/v1/openapi.json`, generated from the same schemas that validate every response).
+
+| Endpoint | Returns |
+|---|---|
+| `GET /people?team=&profession=&enabled=&q=&limit=&cursor=` | people (enabled only by default; `enabled=false` for leavers, `any` for both); `team` includes descendants |
+| `GET /people/{id}` | facts, manager, primary team, profession, every team with role and allocation |
+| `GET /groups?type=&parent=&includeArchived=` , `GET /groups/{name}` | groups with ancestry (`path`), leads, member count |
+| `GET /groups/{name}/members` | people in a group and its descendants |
+| `GET /professions`, `GET /tree` | professions with heads; the whole hierarchy |
+
+Only stable fields are returned: no audit log, exceptions, drafts, requests or internal ids. Pages are `{items, nextCursor}`.
+
+Try it in development (token defined in `app-config.dev.yaml`, restricted to this plugin):
+
+    curl -H "Authorization: Bearer dev-org-reader-token" "http://localhost:7007/api/org-manager/v1/people?team=engineering-group&limit=5"
+
+**Auth** uses Backstage external access, restricted per token with `accessRestrictions: [{plugin: org-manager}]`, so a token for this API cannot call other plugins, and cannot write: every mutating route accepts signed-in users only, and `/internal/issues` accepts only the catalog plugin's own token.
+For production use short-lived Keycloak client-credentials tokens instead of a static token (not tested against a real Keycloak here; check the issuer, audience and JWKS URL against your realm). Put it in the chart's `config.extraAppConfig`:
+
+    backend:
+      auth:
+        externalAccess:
+          - type: jwks
+            options:
+              url: https://keycloak.example.com/realms/<realm>/protocol/openid-connect/certs
+              issuer: https://keycloak.example.com/realms/<realm>
+              audience: backstage-org-api
+              subjectPrefix: keycloak
+            accessRestrictions:
+              - plugin: org-manager
+
+Rate limiting is not done in Backstage; put it on the ALB/WAF. Responses carry `Cache-Control: private, max-age=30` and an `ETag`.

@@ -1,5 +1,6 @@
+import { createPublicRouter } from './publicApi';
 import { HttpAuthService, PermissionsService, UserInfoService } from '@backstage/backend-plugin-api';
-import { InputError } from '@backstage/errors';
+import { InputError, NotAllowedError } from '@backstage/errors';
 import { parseEntityRef } from '@backstage/catalog-model';
 import express, { Request } from 'express';
 import Router from 'express-promise-router';
@@ -158,6 +159,9 @@ export function createRouter(deps: {
     );
   }
 
+  // Stable read-only API for other applications; separate from the UI routes below.
+  router.use('/v1', createPublicRouter({ snapshot: () => service.publicSnapshot(), httpAuth }));
+
   // Read-only; also called by the catalog composer with a service token.
   router.get('/structure', async (req, res) => {
     await httpAuth.credentials(req, { allow: ['user', 'service'] });
@@ -255,7 +259,12 @@ export function createRouter(deps: {
 
   // The catalog composer reports what it found after every sync (service token only).
   router.post('/internal/issues', async (req, res) => {
-    await httpAuth.credentials(req, { allow: ['service'] });
+    // Only the catalog plugin itself: an external token that is merely allowed to use this plugin
+    // (e.g. a read-only API consumer) must not be able to write findings.
+    const caller = await httpAuth.credentials(req, { allow: ['service'] });
+    if (caller.principal.subject !== 'plugin:catalog') {
+      throw new NotAllowedError('Only the catalog plugin may report issues');
+    }
     await service.ingestIssues(parse(schemas.issues, req.body).issues);
     res.status(204).end();
   });
