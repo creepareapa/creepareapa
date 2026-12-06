@@ -7,6 +7,7 @@
  */
 
 import { createBackend } from '@backstage/backend-defaults';
+import { authModuleOidcOrgSignIn } from './auth/oidcOrgModule';
 
 const backend = createBackend();
 
@@ -25,14 +26,19 @@ backend.add(import('@backstage/plugin-techdocs-backend'));
 
 // auth plugin
 backend.add(import('@backstage/plugin-auth-backend'));
-// See https://backstage.io/docs/backend-system/building-backends/migrating#the-auth-plugin
-backend.add(import('@backstage/plugin-auth-backend-module-guest-provider'));
-// See https://backstage.io/docs/auth/guest/provider
+// Keycloak (federated to AD) via OIDC, with the org sign-in policy: match the
+// User entity, else check the directory, never admit disabled accounts.
+backend.add(authModuleOidcOrgSignIn);
 
 // catalog plugin
 backend.add(import('@backstage/plugin-catalog-backend'));
 backend.add(
   import('@backstage/plugin-catalog-backend-module-scaffolder-entity-model'),
+);
+
+// Single writer of all User and Group entities: AD facts (LDAP) + declared org structure.
+backend.add(
+  import('@internal/backstage-plugin-catalog-backend-module-org-composer'),
 );
 
 // See https://backstage.io/docs/features/software-catalog/configuration#subscribing-to-catalog-errors

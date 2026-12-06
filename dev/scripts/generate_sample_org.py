@@ -4,7 +4,11 @@
 AD-like attributes only: facts (name, mail, title, department, manager, enabled).
 No team/product structure is emitted on purpose -- that is what org-manager adds.
 
-Usage: generate_sample_org.py <out_dir>
+Also writes structure.json (groups + memberships) to <struct_dir> if given: the
+declared org structure with deliberately imperfect data (multi-team people,
+stale leavers, unassigned joiners) so the data-quality rules have work to do.
+
+Usage: generate_sample_org.py <ldap_out_dir> [<struct_dir>]
 """
 import json
 import random
@@ -57,6 +61,7 @@ for dept, subs in DEPTS.items():
     for sub in subs:
         mgr = mk(f"{sub} Engineering Manager" if dept == "Engineering" else f"{sub} Lead",
                  dept, head["sam"])
+        mgr["sub"] = sub
         for _ in range(rnd.randint(6, 12)):
             mk(rnd.choice(REPORT_TITLES[dept]), dept, mgr["sam"])
 # a few leavers (disabled in AD) to exercise leaver handling
@@ -91,3 +96,61 @@ out_dir.mkdir(parents=True, exist_ok=True)
 (out_dir / "sample.ldif").write_text(ldif())
 (out_dir / "people.json").write_text(json.dumps(people, indent=2))
 print(f"{len(people)} people ({sum(not p['enabled'] for p in people)} disabled)")
+
+
+def slug(x):
+    return x.lower().replace(" ", "-")
+
+
+def structure():
+    by_sam = {p["sam"]: p for p in people}
+    groups = [dict(name="example-co", type="organization", displayName="Example Co")]
+    ms = []
+    team_of = {}
+
+    def add(sam, team, role="member", alloc=100, primary=True):
+        ms.append(dict(user=sam, team=team, role=role, allocation=alloc, primary=primary))
+
+    add(ceo["sam"], "example-co", "lead")
+    for dept in DEPTS:
+        pg = f"{slug(dept)}-group"
+        groups.append(dict(name=pg, type="product-group", parent="example-co",
+                           displayName=f"{dept} Group"))
+        head = next(p for p in people if p["title"] == f"VP {dept}")
+        add(head["sam"], pg, "lead")
+        for mgr in (p for p in people if p.get("sub") and p["department"] == dept):
+            prod = f"{slug(dept)}-{slug(mgr['sub'])}"
+            team = f"{prod}-team"
+            groups.append(dict(name=prod, type="product", parent=pg,
+                               displayName=f"{mgr['sub']} ({dept})"))
+            groups.append(dict(name=team, type="team", parent=prod,
+                               displayName=f"{mgr['sub']} Team"))
+            team_of[mgr["sam"]] = team
+            add(mgr["sam"], team, "lead")
+    reports = [p for p in people if p["manager"] in team_of]
+    unassigned = set(x["sam"] for x in rnd.sample(reports, 3))      # new joiners
+    stale = [p for p in people if not p["enabled"] and p["manager"] in team_of]
+    keep_stale = set(x["sam"] for x in stale[:2])                    # leavers never removed
+    for p in reports:
+        if p["sam"] in unassigned or (not p["enabled"] and p["sam"] not in keep_stale):
+            continue
+        add(p["sam"], team_of[p["manager"]])
+    # shared engineers: 70/30 across two Engineering teams
+    eng_teams = sorted({t for m_, t in team_of.items() if by_sam[m_]["department"] == "Engineering"})
+    shared = [p for p in reports if p["enabled"] and p["sam"] not in unassigned
+              and by_sam[p["manager"]]["department"] == "Engineering"]
+    for p in rnd.sample(shared, 6):
+        other = rnd.choice([t for t in eng_teams if t != team_of[p["manager"]]])
+        for m_ in ms:
+            if m_["user"] == p["sam"]:
+                m_["allocation"] = 70
+        add(p["sam"], other, "member", 30, False)
+    return dict(groups=groups, memberships=ms)
+
+
+if len(sys.argv) > 2:
+    sdir = Path(sys.argv[2])
+    sdir.mkdir(parents=True, exist_ok=True)
+    st = structure()
+    (sdir / "structure.json").write_text(json.dumps(st, indent=2))
+    print(f"{len(st['groups'])} groups, {len(st['memberships'])} memberships")

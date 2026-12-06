@@ -162,9 +162,15 @@ techdocs:
 
 auth:
   # see https://backstage.io/docs/auth/ to learn about auth providers
+  environment: development
   providers:
-    # See https://backstage.io/docs/auth/guest/provider
-    guest: {}
+    # Keycloak. Sign-in policy lives in packages/backend/src/auth/orgSignIn.ts
+    oidc:
+      development:
+        metadataUrl: ${OIDC_METADATA_URL}
+        clientId: ${OIDC_CLIENT_ID}
+        clientSecret: ${OIDC_CLIENT_SECRET}
+        prompt: auto
   # see https://backstage.io/docs/ai/mcp-actions#client-id-metadata-documents
   # to learn more about client id metadata documents
   clientIdMetadataDocuments:
@@ -182,6 +188,30 @@ scaffolder:
   # see https://backstage.io/docs/features/software-templates/configuration for software template options
 
 catalog:
+  providers:
+    ldapOrg:
+      default:
+        target: ${LDAP_URL}
+        bind:
+          dn: ${LDAP_BIND_DN}
+          secret: ${LDAP_BIND_PASSWORD}
+        users:
+          dn: ${LDAP_USERS_DN}
+          options:
+            scope: one
+            filter: (objectClass=inetOrgPerson)
+            # Explicit lists REPLACE the module defaults (no entryDN/entryUUID), so keep dn/entryDN/entryUUID
+            # here, plus everything orgComposer.attributes needs.
+            attributes: [dn, entryDN, entryUUID, uid, cn, mail, title, departmentNumber, manager, employeeType]
+          map:
+            rdn: uid
+            name: uid
+            displayName: cn
+            email: mail
+        schedule:
+          frequency: { minutes: 5 }
+          timeout: { minutes: 3 }
+          initialDelay: { seconds: 10 }
   import:
     entityFilename: catalog-info.yaml
     pullRequestBranchName: backstage-integration
@@ -198,11 +228,8 @@ catalog:
       rules:
         - allow: [Template]
 
-    # Local example organizational data
-    - type: file
-      target: ../../examples/org.yaml
-      rules:
-        - allow: [User, Group]
+    # Org data (User/Group) is NOT listed here: the org-composer module is the
+    # only writer of those kinds. See `orgComposer` and `catalog.providers.ldapOrg`.
 
     ## Uncomment these lines to add more example data
     # - type: url
@@ -226,3 +253,9 @@ permission:
 mcpActions:
   name: 'My Company Backstage' # defaults to "backstage"
   description: 'Tools for managing your software catalog, creating new services from templates, and exploring your developer portal' # optional
+
+# Org composer: merges directory facts (catalog.providers.ldapOrg) with the declared
+# org structure. `attributes`: "ad" (Active Directory) | "dev" (sample OpenLDAP) | object.
+orgComposer:
+  attributes: ${ORG_LDAP_ATTRIBUTES}
+  structureFile: ${ORG_STRUCTURE_FILE}

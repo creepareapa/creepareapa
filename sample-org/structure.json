@@ -1,0 +1,1054 @@
+{
+  "groups": [
+    {
+      "name": "example-co",
+      "type": "organization",
+      "displayName": "Example Co"
+    },
+    {
+      "name": "engineering-group",
+      "type": "product-group",
+      "parent": "example-co",
+      "displayName": "Engineering Group"
+    },
+    {
+      "name": "engineering-platform",
+      "type": "product",
+      "parent": "engineering-group",
+      "displayName": "Platform (Engineering)"
+    },
+    {
+      "name": "engineering-platform-team",
+      "type": "team",
+      "parent": "engineering-platform",
+      "displayName": "Platform Team"
+    },
+    {
+      "name": "engineering-payments",
+      "type": "product",
+      "parent": "engineering-group",
+      "displayName": "Payments (Engineering)"
+    },
+    {
+      "name": "engineering-payments-team",
+      "type": "team",
+      "parent": "engineering-payments",
+      "displayName": "Payments Team"
+    },
+    {
+      "name": "engineering-mobile",
+      "type": "product",
+      "parent": "engineering-group",
+      "displayName": "Mobile (Engineering)"
+    },
+    {
+      "name": "engineering-mobile-team",
+      "type": "team",
+      "parent": "engineering-mobile",
+      "displayName": "Mobile Team"
+    },
+    {
+      "name": "engineering-data",
+      "type": "product",
+      "parent": "engineering-group",
+      "displayName": "Data (Engineering)"
+    },
+    {
+      "name": "engineering-data-team",
+      "type": "team",
+      "parent": "engineering-data",
+      "displayName": "Data Team"
+    },
+    {
+      "name": "engineering-search",
+      "type": "product",
+      "parent": "engineering-group",
+      "displayName": "Search (Engineering)"
+    },
+    {
+      "name": "engineering-search-team",
+      "type": "team",
+      "parent": "engineering-search",
+      "displayName": "Search Team"
+    },
+    {
+      "name": "product-group",
+      "type": "product-group",
+      "parent": "example-co",
+      "displayName": "Product Group"
+    },
+    {
+      "name": "product-growth",
+      "type": "product",
+      "parent": "product-group",
+      "displayName": "Growth (Product)"
+    },
+    {
+      "name": "product-growth-team",
+      "type": "team",
+      "parent": "product-growth",
+      "displayName": "Growth Team"
+    },
+    {
+      "name": "product-core",
+      "type": "product",
+      "parent": "product-group",
+      "displayName": "Core (Product)"
+    },
+    {
+      "name": "product-core-team",
+      "type": "team",
+      "parent": "product-core",
+      "displayName": "Core Team"
+    },
+    {
+      "name": "design-group",
+      "type": "product-group",
+      "parent": "example-co",
+      "displayName": "Design Group"
+    },
+    {
+      "name": "design-brand",
+      "type": "product",
+      "parent": "design-group",
+      "displayName": "Brand (Design)"
+    },
+    {
+      "name": "design-brand-team",
+      "type": "team",
+      "parent": "design-brand",
+      "displayName": "Brand Team"
+    },
+    {
+      "name": "design-product-design",
+      "type": "product",
+      "parent": "design-group",
+      "displayName": "Product Design (Design)"
+    },
+    {
+      "name": "design-product-design-team",
+      "type": "team",
+      "parent": "design-product-design",
+      "displayName": "Product Design Team"
+    },
+    {
+      "name": "operations-group",
+      "type": "product-group",
+      "parent": "example-co",
+      "displayName": "Operations Group"
+    },
+    {
+      "name": "operations-it",
+      "type": "product",
+      "parent": "operations-group",
+      "displayName": "IT (Operations)"
+    },
+    {
+      "name": "operations-it-team",
+      "type": "team",
+      "parent": "operations-it",
+      "displayName": "IT Team"
+    },
+    {
+      "name": "operations-support",
+      "type": "product",
+      "parent": "operations-group",
+      "displayName": "Support (Operations)"
+    },
+    {
+      "name": "operations-support-team",
+      "type": "team",
+      "parent": "operations-support",
+      "displayName": "Support Team"
+    },
+    {
+      "name": "operations-finance",
+      "type": "product",
+      "parent": "operations-group",
+      "displayName": "Finance (Operations)"
+    },
+    {
+      "name": "operations-finance-team",
+      "type": "team",
+      "parent": "operations-finance",
+      "displayName": "Finance Team"
+    }
+  ],
+  "memberships": [
+    {
+      "user": "cadler",
+      "team": "example-co",
+      "role": "lead",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "ihill",
+      "team": "engineering-group",
+      "role": "lead",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "gevans",
+      "team": "engineering-platform-team",
+      "role": "lead",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "axu",
+      "team": "engineering-payments-team",
+      "role": "lead",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "ereyes",
+      "team": "engineering-mobile-team",
+      "role": "lead",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "xmeyer",
+      "team": "engineering-data-team",
+      "role": "lead",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "jnash",
+      "team": "engineering-search-team",
+      "role": "lead",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "lzhou",
+      "team": "product-group",
+      "role": "lead",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "jhill",
+      "team": "product-growth-team",
+      "role": "lead",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "fwong",
+      "team": "product-core-team",
+      "role": "lead",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "shill",
+      "team": "design-group",
+      "role": "lead",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "ivega",
+      "team": "design-brand-team",
+      "role": "lead",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "dnash",
+      "team": "design-product-design-team",
+      "role": "lead",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "pjones",
+      "team": "operations-group",
+      "role": "lead",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "nwong",
+      "team": "operations-it-team",
+      "role": "lead",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "bnash",
+      "team": "operations-support-team",
+      "role": "lead",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "uwong",
+      "team": "operations-finance-team",
+      "role": "lead",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "aadler",
+      "team": "engineering-platform-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "fhill",
+      "team": "engineering-platform-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "vgarcia",
+      "team": "engineering-platform-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "gortiz",
+      "team": "engineering-platform-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "ayoung",
+      "team": "engineering-platform-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "nkhan",
+      "team": "engineering-platform-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "dgarcia",
+      "team": "engineering-platform-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "cchen",
+      "team": "engineering-platform-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "clopez",
+      "team": "engineering-platform-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "yito",
+      "team": "engineering-platform-team",
+      "role": "member",
+      "allocation": 70,
+      "primary": true
+    },
+    {
+      "user": "mchen",
+      "team": "engineering-payments-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "zlopez",
+      "team": "engineering-payments-team",
+      "role": "member",
+      "allocation": 70,
+      "primary": true
+    },
+    {
+      "user": "bbaker",
+      "team": "engineering-payments-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "jchen",
+      "team": "engineering-payments-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "cmeyer",
+      "team": "engineering-payments-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "pusman",
+      "team": "engineering-payments-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "elopez",
+      "team": "engineering-payments-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "fvega",
+      "team": "engineering-payments-team",
+      "role": "member",
+      "allocation": 70,
+      "primary": true
+    },
+    {
+      "user": "btran",
+      "team": "engineering-payments-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "eortiz",
+      "team": "engineering-mobile-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "iusman",
+      "team": "engineering-mobile-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "kyoung",
+      "team": "engineering-mobile-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "gbaker",
+      "team": "engineering-mobile-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "mito",
+      "team": "engineering-mobile-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "fsingh",
+      "team": "engineering-mobile-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "fusman",
+      "team": "engineering-mobile-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "musman",
+      "team": "engineering-mobile-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "dito",
+      "team": "engineering-mobile-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "hxu",
+      "team": "engineering-mobile-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "xnash",
+      "team": "engineering-mobile-team",
+      "role": "member",
+      "allocation": 70,
+      "primary": true
+    },
+    {
+      "user": "dquist",
+      "team": "engineering-data-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "byoung",
+      "team": "engineering-data-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "cevans",
+      "team": "engineering-data-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "ntran",
+      "team": "engineering-data-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "mmeyer",
+      "team": "engineering-data-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "tito",
+      "team": "engineering-data-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "cvega",
+      "team": "engineering-data-team",
+      "role": "member",
+      "allocation": 70,
+      "primary": true
+    },
+    {
+      "user": "kdiaz",
+      "team": "engineering-data-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "iquist",
+      "team": "engineering-search-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "sdiaz",
+      "team": "engineering-search-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "stran",
+      "team": "engineering-search-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "uyoung",
+      "team": "engineering-search-team",
+      "role": "member",
+      "allocation": 70,
+      "primary": true
+    },
+    {
+      "user": "ykhan",
+      "team": "engineering-search-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "adiaz",
+      "team": "engineering-search-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "wchen",
+      "team": "product-growth-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "rchen",
+      "team": "product-growth-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "dvega",
+      "team": "product-growth-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "vfox",
+      "team": "product-growth-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "ttran",
+      "team": "product-growth-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "freyes",
+      "team": "product-growth-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "lortiz",
+      "team": "product-core-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "chill",
+      "team": "product-core-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "bkhan",
+      "team": "product-core-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "xreyes",
+      "team": "product-core-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "xhill",
+      "team": "product-core-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "bwong",
+      "team": "product-core-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "gchen",
+      "team": "product-core-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "kchen",
+      "team": "product-core-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "uevans",
+      "team": "design-brand-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "hzhou",
+      "team": "design-brand-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "ngarcia",
+      "team": "design-brand-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "nlopez",
+      "team": "design-brand-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "nortiz",
+      "team": "design-brand-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "cbaker",
+      "team": "design-brand-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "kzhou",
+      "team": "design-brand-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "hgarcia",
+      "team": "design-brand-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "uortiz",
+      "team": "design-brand-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "phill",
+      "team": "design-product-design-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "ozhou",
+      "team": "design-product-design-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "ausman",
+      "team": "design-product-design-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "hfox",
+      "team": "design-product-design-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "rpatel",
+      "team": "design-product-design-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "mbaker",
+      "team": "design-product-design-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "madler",
+      "team": "design-product-design-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "revans",
+      "team": "operations-it-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "jgarcia",
+      "team": "operations-it-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "xxu",
+      "team": "operations-it-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "kbaker",
+      "team": "operations-it-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "xpatel",
+      "team": "operations-it-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "tfox",
+      "team": "operations-it-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "schen",
+      "team": "operations-it-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "bvega",
+      "team": "operations-it-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "mdiaz",
+      "team": "operations-it-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "hsingh",
+      "team": "operations-it-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "atran",
+      "team": "operations-it-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "wquist",
+      "team": "operations-support-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "igarcia",
+      "team": "operations-support-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "khill",
+      "team": "operations-support-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "mevans",
+      "team": "operations-support-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "badler",
+      "team": "operations-support-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "zsingh",
+      "team": "operations-support-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "breyes",
+      "team": "operations-support-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "sito",
+      "team": "operations-support-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "lchen",
+      "team": "operations-support-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "ljones",
+      "team": "operations-support-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "vjones",
+      "team": "operations-finance-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "idiaz",
+      "team": "operations-finance-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "vevans",
+      "team": "operations-finance-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "jtran",
+      "team": "operations-finance-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "kgarcia",
+      "team": "operations-finance-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "rito",
+      "team": "operations-finance-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "busman",
+      "team": "operations-finance-team",
+      "role": "member",
+      "allocation": 100,
+      "primary": true
+    },
+    {
+      "user": "yito",
+      "team": "engineering-search-team",
+      "role": "member",
+      "allocation": 30,
+      "primary": false
+    },
+    {
+      "user": "uyoung",
+      "team": "engineering-data-team",
+      "role": "member",
+      "allocation": 30,
+      "primary": false
+    },
+    {
+      "user": "fvega",
+      "team": "engineering-data-team",
+      "role": "member",
+      "allocation": 30,
+      "primary": false
+    },
+    {
+      "user": "zlopez",
+      "team": "engineering-data-team",
+      "role": "member",
+      "allocation": 30,
+      "primary": false
+    },
+    {
+      "user": "xnash",
+      "team": "engineering-payments-team",
+      "role": "member",
+      "allocation": 30,
+      "primary": false
+    },
+    {
+      "user": "cvega",
+      "team": "engineering-mobile-team",
+      "role": "member",
+      "allocation": 30,
+      "primary": false
+    }
+  ]
+}

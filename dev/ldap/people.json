@@ -27,7 +27,8 @@
     "title": "Platform Engineering Manager",
     "department": "Engineering",
     "manager": "ihill",
-    "enabled": true
+    "enabled": true,
+    "sub": "Platform"
   },
   {
     "sam": "uchen",
@@ -147,7 +148,8 @@
     "title": "Payments Engineering Manager",
     "department": "Engineering",
     "manager": "ihill",
-    "enabled": true
+    "enabled": true,
+    "sub": "Payments"
   },
   {
     "sam": "mchen",
@@ -247,7 +249,8 @@
     "title": "Mobile Engineering Manager",
     "department": "Engineering",
     "manager": "ihill",
-    "enabled": true
+    "enabled": true,
+    "sub": "Mobile"
   },
   {
     "sam": "eortiz",
@@ -367,7 +370,8 @@
     "title": "Data Engineering Manager",
     "department": "Engineering",
     "manager": "ihill",
-    "enabled": false
+    "enabled": false,
+    "sub": "Data"
   },
   {
     "sam": "dquist",
@@ -457,7 +461,8 @@
     "title": "Search Engineering Manager",
     "department": "Engineering",
     "manager": "ihill",
-    "enabled": true
+    "enabled": true,
+    "sub": "Search"
   },
   {
     "sam": "iquist",
@@ -547,7 +552,8 @@
     "title": "Growth Lead",
     "department": "Product",
     "manager": "lzhou",
-    "enabled": true
+    "enabled": true,
+    "sub": "Growth"
   },
   {
     "sam": "wchen",
@@ -617,7 +623,8 @@
     "title": "Core Lead",
     "department": "Product",
     "manager": "lzhou",
-    "enabled": true
+    "enabled": true,
+    "sub": "Core"
   },
   {
     "sam": "lortiz",
@@ -717,7 +724,8 @@
     "title": "Brand Lead",
     "department": "Design",
     "manager": "shill",
-    "enabled": true
+    "enabled": true,
+    "sub": "Brand"
   },
   {
     "sam": "uevans",
@@ -817,7 +825,8 @@
     "title": "Product Design Lead",
     "department": "Design",
     "manager": "shill",
-    "enabled": true
+    "enabled": true,
+    "sub": "Product Design"
   },
   {
     "sam": "phill",
@@ -907,7 +916,8 @@
     "title": "IT Lead",
     "department": "Operations",
     "manager": "pjones",
-    "enabled": true
+    "enabled": true,
+    "sub": "IT"
   },
   {
     "sam": "revans",
@@ -1027,7 +1037,8 @@
     "title": "Support Lead",
     "department": "Operations",
     "manager": "pjones",
-    "enabled": true
+    "enabled": true,
+    "sub": "Support"
   },
   {
     "sam": "wquist",
@@ -1147,7 +1158,8 @@
     "title": "Finance Lead",
     "department": "Operations",
     "manager": "pjones",
-    "enabled": true
+    "enabled": true,
+    "sub": "Finance"
   },
   {
     "sam": "tadler",
