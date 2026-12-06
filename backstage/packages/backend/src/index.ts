@@ -17,6 +17,7 @@ backend.add(import('@backstage/plugin-proxy-backend'));
 // scaffolder plugin
 backend.add(import('@backstage/plugin-scaffolder-backend'));
 backend.add(import('@backstage/plugin-scaffolder-backend-module-github'));
+backend.add(import('@backstage/plugin-scaffolder-backend-module-gitlab'));
 backend.add(
   import('@backstage/plugin-scaffolder-backend-module-notifications'),
 );
@@ -48,6 +49,8 @@ backend.add(import('@internal/backstage-plugin-org-manager-backend'));
 
 // See https://backstage.io/docs/features/software-catalog/configuration#subscribing-to-catalog-errors
 backend.add(import('@backstage/plugin-catalog-backend-module-logs'));
+// repository discovery of catalog-info.yaml (configured per environment; a no-op until providers exist)
+backend.add(import('@backstage/plugin-catalog-backend-module-gitlab'));
 
 // permission plugin
 backend.add(import('@backstage/plugin-permission-backend'));

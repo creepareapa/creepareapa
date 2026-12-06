@@ -78,3 +78,10 @@ decision on rules (`LEADS_GROUP`, `CAN_MANAGE_MEMBERS`, `CAN_APPROVE`, `IS_ADMIN
 All other plugins stay allowed. The service re-checks the same rules inline, so a policy can narrow access but
 never widen it. Requests, leaving a team, withdrawing a request and suggestions stay self-service.
 
+
+## GitLab ownership
+
+- **Discovery:** `catalog.providers.gitlab` (production config) finds `catalog-info.yaml` in every project of `GITLAB_GROUP`. Entity rules allow Component/System/API/Resource/Location/Template only, never User/Group, so repos cannot create teams.
+- **New repos:** the `service-repo` template (`templates/service-repo/`) has an owner picker limited to Groups of type `team` and writes `spec.owner` into `catalog-info.yaml`.
+- **Existing repos:** `node scripts/bulk-catalog-info-mr.mjs --gitlab-url … --group … --backstage-url …` is a dry run that proposes an owner (the primary team most common among recent committers, matched by e-mail). Add `--apply` to open one merge request per confident project; unclear ones are listed as "needs a human". Needs `GITLAB_TOKEN` and `BACKSTAGE_TOKEN`.
+  Tests: `node --test scripts/bulk-catalog-info-mr.test.mjs`. **Only tested against a local mock server, never a real GitLab, so run the dry run first.** The GitLab catalog and scaffolder modules are likewise only verified to load, not against a real instance.

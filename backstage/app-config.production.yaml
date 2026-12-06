@@ -32,24 +32,31 @@ auth:
   providers:
     guest: {}
 
-catalog:
-  # Overrides the default list locations from app-config.yaml as these contain example data.
-  # See https://backstage.io/docs/features/software-catalog/#adding-components-to-the-catalog for more details
-  # on how to get entities into the catalog.
-  locations:
-    # Local example data, replace this with your production config, these are intended for demo use only.
-    # File locations are relative to the backend process, typically in a deployed context, such as in a Docker container, this will be the root
-    - type: file
-      target: ./examples/entities.yaml
+integrations:
+  gitlab:
+    - host: ${GITLAB_HOST}
+      token: ${GITLAB_TOKEN}
 
-    # Local example template
+catalog:
+  # GitLab is used ONLY to discover catalog-info.yaml files. People and teams (User/Group) are
+  # written by the org composer from AD + org-manager and are never read from repositories:
+  # the default catalog.rules do not allow User or Group from locations.
+  providers:
+    gitlab:
+      company:
+        host: ${GITLAB_HOST}
+        group: ${GITLAB_GROUP} # top-level group to scan, including subgroups
+        branch: main
+        fallbackBranch: master
+        entityFilename: catalog-info.yaml
+        skipForkedRepos: true
+        excludeRepos: []
+        schedule:
+          frequency: { minutes: 30 }
+          timeout: { minutes: 10 }
+          initialDelay: { seconds: 30 }
+  locations:
     - type: file
-      target: ./examples/template/template.yaml
+      target: ./templates/service-repo/template.yaml
       rules:
         - allow: [Template]
-
-    # Local example organizational data
-    - type: file
-      target: ./examples/org.yaml
-      rules:
-        - allow: [User, Group]
