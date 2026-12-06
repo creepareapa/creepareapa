@@ -6,6 +6,7 @@ import {
   configApiRef,
   discoveryApiRef,
   oauthRequestApiRef,
+  useApi,
 } from '@backstage/frontend-plugin-api';
 import type {
   BackstageIdentityApi,
@@ -48,20 +49,26 @@ const oidcAuthApi = ApiBlueprint.make({
 
 const signInPage = SignInPageBlueprint.make({
   params: {
-    loader: async () => props => (
-      <SignInPage
-        {...props}
-        auto
-        providers={[
-          {
-            id: 'oidc',
-            title: 'Company SSO',
-            message: 'Sign in with your company account',
-            apiRef: oidcAuthApiRef,
-          },
-        ]}
-      />
-    ),
+    loader: async () => props => {
+      const config = useApi(configApiRef);
+      // The guest option exists only where a demo config enables it.
+      const guest = config.has('auth.providers.guest');
+      return (
+        <SignInPage
+          {...props}
+          auto={!guest}
+          providers={[
+            ...(guest ? (['guest'] as const) : []),
+            {
+              id: 'oidc',
+              title: 'Company SSO',
+              message: 'Sign in with your company account',
+              apiRef: oidcAuthApiRef,
+            },
+          ]}
+        />
+      );
+    },
   },
 });
 

@@ -1,0 +1,128 @@
+import {
+  DiscoveryApi,
+  FetchApi,
+  createApiRef,
+} from '@backstage/frontend-plugin-api';
+
+export type Role = 'member' | 'lead' | 'product-owner';
+export type GroupType = 'organization' | 'product-group' | 'product' | 'team' | 'guild';
+
+export interface Group {
+  name: string;
+  type: GroupType;
+  displayName?: string;
+  description?: string;
+  parent?: string;
+}
+
+export interface Membership {
+  id: number;
+  user: string;
+  team: string;
+  role: Role;
+  allocation: number;
+  primary: boolean;
+  status: 'active' | 'pending';
+  requestedBy?: string;
+  createdAt?: string;
+}
+
+export interface Person {
+  displayName: string;
+  title?: string;
+  department?: string;
+}
+
+export interface OrgView {
+  me: string;
+  admin: boolean;
+  groups: Group[];
+  memberships: Membership[];
+  pending: Membership[];
+  people: Record<string, Person>;
+  /** Per group: may the caller manage its members / structure? */
+  canManage: Record<string, boolean>;
+}
+
+export interface Suggestion {
+  team: string;
+  displayName: string;
+  score: number;
+  reasons: string[];
+}
+
+export interface Suggestions {
+  member: boolean;
+  pendingTeams?: string[];
+  teams: Suggestion[];
+}
+
+export interface AuditEntry {
+  id: number;
+  at: string;
+  actor: string;
+  action: string;
+  subject: string;
+  team?: string;
+  details?: unknown;
+}
+
+export interface UserHit {
+  name: string;
+  displayName: string;
+  email?: string;
+  title?: string;
+  department?: string;
+}
+
+export class OrgManagerClient {
+  constructor(
+    private readonly discovery: DiscoveryApi,
+    private readonly fetchApi: FetchApi,
+  ) {}
+
+  private async call<T>(path: string, init?: { method?: string; body?: unknown }): Promise<T> {
+    const base = await this.discovery.getBaseUrl('org-manager');
+    const res = await this.fetchApi.fetch(`${base}${path}`, {
+      method: init?.method ?? 'GET',
+      headers: init?.body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
+      body: init?.body !== undefined ? JSON.stringify(init.body) : undefined,
+    });
+    if (!res.ok) {
+      let message = `${res.status} ${res.statusText}`;
+      try {
+        message = (await res.json()).error?.message ?? message;
+      } catch {
+        /* keep status text */
+      }
+      throw new Error(message);
+    }
+    const text = await res.text();
+    return (text ? JSON.parse(text) : undefined) as T;
+  }
+
+  getView = () => this.call<OrgView>('/view');
+  getSuggestions = () => this.call<Suggestions>('/suggestions');
+  getAudit = (team: string) =>
+    this.call<AuditEntry[]>(`/audit?team=${encodeURIComponent(team)}&limit=25`);
+  searchUsers = (q: string) => this.call<UserHit[]>(`/users?q=${encodeURIComponent(q)}`);
+
+  createGroup = (g: Omit<Group, never>) => this.call<void>('/groups', { method: 'POST', body: g });
+  updateGroup = (name: string, patch: Partial<Group>) =>
+    this.call<void>(`/groups/${name}`, { method: 'PATCH', body: patch });
+  deleteGroup = (name: string) => this.call<void>(`/groups/${name}`, { method: 'DELETE' });
+
+  addMember = (m: { user: string; team: string; role?: Role; allocation?: number; primary?: boolean }) =>
+    this.call<Membership>('/memberships', { method: 'POST', body: m });
+  updateMember = (id: number, patch: { role?: Role; allocation?: number; primary?: boolean }) =>
+    this.call<void>(`/memberships/${id}`, { method: 'PATCH', body: patch });
+  removeMember = (id: number) => this.call<void>(`/memberships/${id}`, { method: 'DELETE' });
+  approve = (id: number) => this.call<void>(`/memberships/${id}/approve`, { method: 'POST' });
+  reject = (id: number) => this.call<void>(`/memberships/${id}/reject`, { method: 'POST' });
+  requestJoin = (team: string, allocation?: number) =>
+    this.call<Membership>('/requests', { method: 'POST', body: { team, allocation } });
+}
+
+export const orgManagerApiRef = createApiRef<OrgManagerClient>({
+  id: 'plugin.org-manager.client',
+});

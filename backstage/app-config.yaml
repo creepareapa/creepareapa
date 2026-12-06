@@ -258,4 +258,11 @@ mcpActions:
 # org structure. `attributes`: "ad" (Active Directory) | "dev" (sample OpenLDAP) | object.
 orgComposer:
   attributes: ${ORG_LDAP_ATTRIBUTES}
-  structureFile: ${ORG_STRUCTURE_FILE}
+  # Structure and memberships come from the org-manager plugin's database.
+  structureSource: api
+
+# Org structure authoring. `seedFile` is imported only while the database is empty.
+orgManager:
+  seedFile: ${ORG_STRUCTURE_FILE}
+  # Break-glass admins (entity names). Normal admins are leads of the root organisation.
+  admins: []

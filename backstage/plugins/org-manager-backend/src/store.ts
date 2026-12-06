@@ -1,0 +1,166 @@
+import { Knex } from 'knex';
+import { AuditEntry, Membership, OrgGroup } from './types';
+
+const bool = (v: unknown) => v === true || v === 1 || v === '1';
+const iso = (v: unknown): string | undefined =>
+  v === null || v === undefined ? undefined : new Date(v as string).toISOString();
+
+function toGroup(r: any): OrgGroup {
+  return {
+    name: r.name,
+    type: r.type,
+    ...(r.display_name ? { displayName: r.display_name } : {}),
+    ...(r.description ? { description: r.description } : {}),
+    ...(r.parent ? { parent: r.parent } : {}),
+  };
+}
+
+function toMembership(r: any): Membership {
+  return {
+    id: r.id,
+    user: r.user,
+    team: r.team,
+    role: r.role,
+    allocation: r.allocation,
+    primary: bool(r.is_primary),
+    status: r.status,
+    ...(r.start_date ? { startDate: r.start_date } : {}),
+    ...(r.end_date ? { endDate: r.end_date } : {}),
+    ...(r.requested_by ? { requestedBy: r.requested_by } : {}),
+    ...(r.created_by ? { createdBy: r.created_by } : {}),
+    createdAt: iso(r.created_at),
+  };
+}
+
+/** True when a membership currently counts (not ended, not in the future). */
+export function isLive(m: Membership, now = new Date()): boolean {
+  if (m.startDate && new Date(m.startDate) > now) return false;
+  if (m.endDate && new Date(m.endDate) <= now) return false;
+  return true;
+}
+
+export class OrgStore {
+  constructor(private readonly db: Knex | Knex.Transaction) {}
+
+  /** Run `fn` with a store bound to one transaction. */
+  async transaction<T>(fn: (store: OrgStore) => Promise<T>): Promise<T> {
+    const db = this.db as Knex;
+    return db.transaction(trx => fn(new OrgStore(trx)));
+  }
+
+  async countGroups(): Promise<number> {
+    const [{ n }] = await this.db('groups').count({ n: '*' });
+    return Number(n);
+  }
+
+  async listGroups(): Promise<OrgGroup[]> {
+    return (await this.db('groups').orderBy('name')).map(toGroup);
+  }
+
+  async getGroup(name: string): Promise<OrgGroup | undefined> {
+    const r = await this.db('groups').where({ name }).first();
+    return r ? toGroup(r) : undefined;
+  }
+
+  async insertGroup(g: OrgGroup): Promise<void> {
+    await this.db('groups').insert({
+      name: g.name,
+      type: g.type,
+      display_name: g.displayName ?? null,
+      description: g.description ?? null,
+      parent: g.parent ?? null,
+    });
+  }
+
+  async updateGroup(name: string, patch: Partial<Omit<OrgGroup, 'name'>>) {
+    const row: Record<string, unknown> = { updated_at: this.db.fn.now() };
+    if ('type' in patch) row.type = patch.type;
+    if ('displayName' in patch) row.display_name = patch.displayName ?? null;
+    if ('description' in patch) row.description = patch.description ?? null;
+    if ('parent' in patch) row.parent = patch.parent ?? null;
+    await this.db('groups').where({ name }).update(row);
+  }
+
+  async deleteGroup(name: string): Promise<void> {
+    await this.db('groups').where({ name }).delete();
+  }
+
+  /** Memberships that have not ended (active and pending). */
+  async listOpenMemberships(): Promise<Membership[]> {
+    const rows = await this.db('memberships').whereNull('end_date').orderBy('id');
+    return rows.map(toMembership);
+  }
+
+  async getMembership(id: number): Promise<Membership | undefined> {
+    const r = await this.db('memberships').where({ id }).first();
+    return r ? toMembership(r) : undefined;
+  }
+
+  async insertMembership(
+    m: Omit<Membership, 'id' | 'createdAt'>,
+  ): Promise<Membership> {
+    const [row] = await this.db('memberships')
+      .insert({
+        user: m.user,
+        team: m.team,
+        role: m.role,
+        allocation: m.allocation,
+        is_primary: m.primary,
+        status: m.status,
+        start_date: m.startDate ?? null,
+        end_date: m.endDate ?? null,
+        requested_by: m.requestedBy ?? null,
+        created_by: m.createdBy ?? null,
+      })
+      .returning('id');
+    const id = typeof row === 'object' ? (row as any).id : row;
+    return (await this.getMembership(id))!;
+  }
+
+  async updateMembership(id: number, patch: Partial<Membership>): Promise<void> {
+    const row: Record<string, unknown> = {};
+    if (patch.role !== undefined) row.role = patch.role;
+    if (patch.allocation !== undefined) row.allocation = patch.allocation;
+    if (patch.primary !== undefined) row.is_primary = patch.primary;
+    if (patch.status !== undefined) row.status = patch.status;
+    if (patch.endDate !== undefined) row.end_date = patch.endDate;
+    await this.db('memberships').where({ id }).update(row);
+  }
+
+  async clearPrimary(user: string, exceptId?: number): Promise<void> {
+    const q = this.db('memberships').where({ user, is_primary: true }).whereNull('end_date');
+    if (exceptId !== undefined) q.whereNot({ id: exceptId });
+    await q.update({ is_primary: false });
+  }
+
+  async audit(e: {
+    actor: string;
+    action: string;
+    subject: string;
+    team?: string;
+    details?: unknown;
+  }): Promise<void> {
+    await this.db('audit_log').insert({
+      actor: e.actor,
+      action: e.action,
+      subject: e.subject,
+      team: e.team ?? null,
+      details: e.details === undefined ? null : JSON.stringify(e.details),
+    });
+  }
+
+  async listAudit(opts: { team?: string; user?: string; limit?: number }): Promise<AuditEntry[]> {
+    const q = this.db('audit_log').orderBy('id', 'desc').limit(opts.limit ?? 100);
+    if (opts.team) q.where(b => b.where({ team: opts.team }).orWhere({ subject: opts.team }));
+    if (opts.user) q.where(b => b.where({ subject: opts.user }).orWhere({ actor: opts.user }));
+    return (await q).map((r: any) => ({
+      id: r.id,
+      at: iso(r.at)!,
+      actor: r.actor,
+      action: r.action,
+      subject: r.subject,
+      ...(r.team ? { team: r.team } : {}),
+      ...(r.details ? { details: JSON.parse(r.details) } : {}),
+    }));
+  }
+}

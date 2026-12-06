@@ -1,0 +1,147 @@
+import { HttpAuthService, UserInfoService } from '@backstage/backend-plugin-api';
+import { InputError } from '@backstage/errors';
+import { parseEntityRef } from '@backstage/catalog-model';
+import express, { Request } from 'express';
+import Router from 'express-promise-router';
+import { z } from 'zod';
+import { OrgService } from './service';
+import { GROUP_TYPES, ROLES } from './types';
+
+const name = z.string().min(1).max(63);
+const role = z.enum(ROLES as [string, ...string[]]);
+const allocation = z.number().int().min(0).max(100);
+
+const schemas = {
+  group: z.object({
+    name,
+    type: z.enum(GROUP_TYPES as [string, ...string[]]),
+    displayName: z.string().max(200).optional(),
+    description: z.string().max(2000).optional(),
+    parent: name.optional(),
+  }),
+  groupPatch: z.object({
+    type: z.enum(GROUP_TYPES as [string, ...string[]]).optional(),
+    displayName: z.string().max(200).optional(),
+    description: z.string().max(2000).optional(),
+    parent: name.optional(),
+  }),
+  member: z.object({
+    user: name,
+    team: name,
+    role: role.optional(),
+    allocation: allocation.optional(),
+    primary: z.boolean().optional(),
+  }),
+  memberPatch: z.object({
+    role: role.optional(),
+    allocation: allocation.optional(),
+    primary: z.boolean().optional(),
+  }),
+  request: z.object({ team: name, allocation: allocation.optional() }),
+};
+
+function parse<T extends z.ZodTypeAny>(schema: T, body: unknown): z.infer<T> {
+  const r = schema.safeParse(body);
+  if (!r.success) {
+    throw new InputError(
+      r.error.issues.map(i => `${i.path.join('.') || 'body'}: ${i.message}`).join('; '),
+    );
+  }
+  return r.data;
+}
+
+function id(req: Request): number {
+  const n = Number(req.params.id);
+  if (!Number.isInteger(n) || n < 1) throw new InputError('invalid id');
+  return n;
+}
+
+export function createRouter(deps: {
+  service: OrgService;
+  httpAuth: HttpAuthService;
+  userInfo: UserInfoService;
+}) {
+  const { service, httpAuth, userInfo } = deps;
+  const router = Router();
+  router.use(express.json());
+
+  /** Authenticated end user -> entity name (e.g. "jdoe"). */
+  async function actor(req: Request): Promise<string> {
+    const credentials = await httpAuth.credentials(req, { allow: ['user'] });
+    const { userEntityRef } = await userInfo.getUserInfo(credentials);
+    return parseEntityRef(userEntityRef).name;
+  }
+
+  // Read-only; also called by the catalog composer with a service token.
+  router.get('/structure', async (req, res) => {
+    await httpAuth.credentials(req, { allow: ['user', 'service'] });
+    res.json(await service.getComposerStructure());
+  });
+
+  router.get('/view', async (req, res) => res.json(await service.getView(await actor(req))));
+  router.get('/suggestions', async (req, res) =>
+    res.json(await service.suggestions(await actor(req))),
+  );
+  router.get('/users', async (req, res) => {
+    await actor(req);
+    res.json(await service.searchUsers(String(req.query.q ?? '')));
+  });
+  router.get('/audit', async (req, res) => {
+    await actor(req);
+    res.json(
+      await service.audit({
+        team: req.query.team ? String(req.query.team) : undefined,
+        user: req.query.user ? String(req.query.user) : undefined,
+        limit: Math.min(Number(req.query.limit ?? 100) || 100, 500),
+      }),
+    );
+  });
+
+  router.post('/groups', async (req, res) => {
+    await service.createGroup(await actor(req), parse(schemas.group, req.body) as any);
+    res.status(201).end();
+  });
+  router.patch('/groups/:name', async (req, res) => {
+    await service.updateGroup(
+      await actor(req),
+      req.params.name,
+      parse(schemas.groupPatch, req.body) as any,
+    );
+    res.status(204).end();
+  });
+  router.delete('/groups/:name', async (req, res) => {
+    await service.deleteGroup(await actor(req), req.params.name);
+    res.status(204).end();
+  });
+
+  router.post('/memberships', async (req, res) => {
+    const m = await service.addMember(await actor(req), parse(schemas.member, req.body) as any);
+    res.status(201).json(m);
+  });
+  router.patch('/memberships/:id', async (req, res) => {
+    await service.updateMember(
+      await actor(req),
+      id(req),
+      parse(schemas.memberPatch, req.body) as any,
+    );
+    res.status(204).end();
+  });
+  router.delete('/memberships/:id', async (req, res) => {
+    await service.removeMember(await actor(req), id(req));
+    res.status(204).end();
+  });
+  router.post('/memberships/:id/approve', async (req, res) => {
+    await service.approve(await actor(req), id(req));
+    res.status(204).end();
+  });
+  router.post('/memberships/:id/reject', async (req, res) => {
+    await service.reject(await actor(req), id(req));
+    res.status(204).end();
+  });
+  router.post('/requests', async (req, res) => {
+    const b = parse(schemas.request, req.body);
+    res.status(201).json(await service.requestJoin(await actor(req), b.team, b.allocation));
+  });
+
+  return router;
+}
