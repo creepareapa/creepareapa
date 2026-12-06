@@ -61,11 +61,11 @@ export function reconcile(
   found: Found[],
   owns: (row: ExceptionRow) => boolean,
 ): Plan {
-  found = dedupe(found);
+  const unique = dedupe(found);
   const rows = new Map(existing.map(r => [key(r), r]));
-  const now = new Set(found.map(key));
+  const now = new Set(unique.map(key));
   const plan: Plan = { insert: [], touch: [], reopen: [], resolve: [] };
-  for (const f of found) {
+  for (const f of unique) {
     const row = rows.get(key(f));
     if (!row) plan.insert.push(f);
     else if (row.status === 'resolved') plan.reopen.push({ id: row.id, found: f });
@@ -79,10 +79,9 @@ export function reconcile(
 
 /** Event-like findings (a manager changed, a leaver was cleaned up): raised once, closed by a person. */
 export function raise(existing: ExceptionRow[], found: Found[]): Plan {
-  found = dedupe(found);
-  const rows = new Map(existing.map(r => [key(r), r]));
   const plan: Plan = { insert: [], touch: [], reopen: [], resolve: [] };
-  for (const f of found) {
+  const rows = new Map(existing.map(r => [key(r), r]));
+  for (const f of dedupe(found)) {
     const row = rows.get(key(f));
     if (!row) plan.insert.push(f);
     else if (row.status === 'resolved') plan.reopen.push({ id: row.id, found: f });
