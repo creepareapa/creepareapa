@@ -1,5 +1,7 @@
 # Local development
 
+Full documentation (architecture, org API, production readiness, runbook): [`docs/`](../docs/README.md).
+
 Sample company: ~120 people with AD-style attributes only (`dev/ldap/sample.ldif`) and a declared org
 structure with deliberately imperfect data (`sample-org/structure.json`: multi-team people, stale leavers,
 unassigned new joiners). Regenerate both with:

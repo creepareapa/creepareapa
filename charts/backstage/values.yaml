@@ -25,6 +25,8 @@ ingress:
     alb.ingress.kubernetes.io/listen-ports: '[{"HTTPS":443}]'
     alb.ingress.kubernetes.io/healthcheck-path: /.backstage/health/v1/liveness
     alb.ingress.kubernetes.io/certificate-arn: ""
+    # Rate limiting lives in AWS WAF, not in Backstage (see docs/production-readiness.md):
+    # alb.ingress.kubernetes.io/wafv2-acl-arn: arn:aws:wafv2:...
 
 resources:
   requests: { cpu: 250m, memory: 512Mi }
