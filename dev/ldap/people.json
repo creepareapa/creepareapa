@@ -1,0 +1,1232 @@
+[
+  {
+    "sam": "cadler",
+    "first": "Chloe",
+    "last": "Adler",
+    "mail": "chloe.adler@example.com",
+    "title": "Chief Executive Officer",
+    "department": "Executive",
+    "manager": null,
+    "enabled": true
+  },
+  {
+    "sam": "ihill",
+    "first": "Iris",
+    "last": "Hill",
+    "mail": "iris.hill@example.com",
+    "title": "VP Engineering",
+    "department": "Engineering",
+    "manager": "cadler",
+    "enabled": true
+  },
+  {
+    "sam": "gevans",
+    "first": "Gus",
+    "last": "Evans",
+    "mail": "gus.evans@example.com",
+    "title": "Platform Engineering Manager",
+    "department": "Engineering",
+    "manager": "ihill",
+    "enabled": true
+  },
+  {
+    "sam": "uchen",
+    "first": "Uma",
+    "last": "Chen",
+    "mail": "uma.chen@example.com",
+    "title": "Software Engineer",
+    "department": "Engineering",
+    "manager": "gevans",
+    "enabled": true
+  },
+  {
+    "sam": "aadler",
+    "first": "Amir",
+    "last": "Adler",
+    "mail": "amir.adler@example.com",
+    "title": "QA Engineer",
+    "department": "Engineering",
+    "manager": "gevans",
+    "enabled": true
+  },
+  {
+    "sam": "fhill",
+    "first": "Fiona",
+    "last": "Hill",
+    "mail": "fiona.hill@example.com",
+    "title": "Software Engineer",
+    "department": "Engineering",
+    "manager": "gevans",
+    "enabled": true
+  },
+  {
+    "sam": "vgarcia",
+    "first": "Vik",
+    "last": "Garcia",
+    "mail": "vik.garcia@example.com",
+    "title": "Software Engineer",
+    "department": "Engineering",
+    "manager": "gevans",
+    "enabled": false
+  },
+  {
+    "sam": "gortiz",
+    "first": "Gus",
+    "last": "Ortiz",
+    "mail": "gus.ortiz@example.com",
+    "title": "QA Engineer",
+    "department": "Engineering",
+    "manager": "gevans",
+    "enabled": true
+  },
+  {
+    "sam": "ayoung",
+    "first": "Ada",
+    "last": "Young",
+    "mail": "ada.young@example.com",
+    "title": "SRE",
+    "department": "Engineering",
+    "manager": "gevans",
+    "enabled": true
+  },
+  {
+    "sam": "nkhan",
+    "first": "Nora",
+    "last": "Khan",
+    "mail": "nora.khan@example.com",
+    "title": "Senior Software Engineer",
+    "department": "Engineering",
+    "manager": "gevans",
+    "enabled": true
+  },
+  {
+    "sam": "dgarcia",
+    "first": "Diana",
+    "last": "Garcia",
+    "mail": "diana.garcia@example.com",
+    "title": "SRE",
+    "department": "Engineering",
+    "manager": "gevans",
+    "enabled": true
+  },
+  {
+    "sam": "cchen",
+    "first": "Carlos",
+    "last": "Chen",
+    "mail": "carlos.chen@example.com",
+    "title": "SRE",
+    "department": "Engineering",
+    "manager": "gevans",
+    "enabled": true
+  },
+  {
+    "sam": "clopez",
+    "first": "Carlos",
+    "last": "Lopez",
+    "mail": "carlos.lopez@example.com",
+    "title": "QA Engineer",
+    "department": "Engineering",
+    "manager": "gevans",
+    "enabled": true
+  },
+  {
+    "sam": "yito",
+    "first": "Yara",
+    "last": "Ito",
+    "mail": "yara.ito@example.com",
+    "title": "SRE",
+    "department": "Engineering",
+    "manager": "gevans",
+    "enabled": true
+  },
+  {
+    "sam": "axu",
+    "first": "Amir",
+    "last": "Xu",
+    "mail": "amir.xu@example.com",
+    "title": "Payments Engineering Manager",
+    "department": "Engineering",
+    "manager": "ihill",
+    "enabled": true
+  },
+  {
+    "sam": "mchen",
+    "first": "Marco",
+    "last": "Chen",
+    "mail": "marco.chen@example.com",
+    "title": "Software Engineer",
+    "department": "Engineering",
+    "manager": "axu",
+    "enabled": true
+  },
+  {
+    "sam": "zlopez",
+    "first": "Zane",
+    "last": "Lopez",
+    "mail": "zane.lopez@example.com",
+    "title": "SRE",
+    "department": "Engineering",
+    "manager": "axu",
+    "enabled": true
+  },
+  {
+    "sam": "bbaker",
+    "first": "Ben",
+    "last": "Baker",
+    "mail": "ben.baker@example.com",
+    "title": "Senior Software Engineer",
+    "department": "Engineering",
+    "manager": "axu",
+    "enabled": true
+  },
+  {
+    "sam": "jchen",
+    "first": "Jack",
+    "last": "Chen",
+    "mail": "jack.chen@example.com",
+    "title": "Senior Software Engineer",
+    "department": "Engineering",
+    "manager": "axu",
+    "enabled": true
+  },
+  {
+    "sam": "cmeyer",
+    "first": "Carlos",
+    "last": "Meyer",
+    "mail": "carlos.meyer@example.com",
+    "title": "Senior Software Engineer",
+    "department": "Engineering",
+    "manager": "axu",
+    "enabled": true
+  },
+  {
+    "sam": "pusman",
+    "first": "Pia",
+    "last": "Usman",
+    "mail": "pia.usman@example.com",
+    "title": "SRE",
+    "department": "Engineering",
+    "manager": "axu",
+    "enabled": true
+  },
+  {
+    "sam": "elopez",
+    "first": "Eli",
+    "last": "Lopez",
+    "mail": "eli.lopez@example.com",
+    "title": "SRE",
+    "department": "Engineering",
+    "manager": "axu",
+    "enabled": true
+  },
+  {
+    "sam": "fvega",
+    "first": "Fiona",
+    "last": "Vega",
+    "mail": "fiona.vega@example.com",
+    "title": "SRE",
+    "department": "Engineering",
+    "manager": "axu",
+    "enabled": true
+  },
+  {
+    "sam": "btran",
+    "first": "Ben",
+    "last": "Tran",
+    "mail": "ben.tran@example.com",
+    "title": "SRE",
+    "department": "Engineering",
+    "manager": "axu",
+    "enabled": true
+  },
+  {
+    "sam": "ereyes",
+    "first": "Eli",
+    "last": "Reyes",
+    "mail": "eli.reyes@example.com",
+    "title": "Mobile Engineering Manager",
+    "department": "Engineering",
+    "manager": "ihill",
+    "enabled": true
+  },
+  {
+    "sam": "eortiz",
+    "first": "Eli",
+    "last": "Ortiz",
+    "mail": "eli.ortiz@example.com",
+    "title": "Senior Software Engineer",
+    "department": "Engineering",
+    "manager": "ereyes",
+    "enabled": true
+  },
+  {
+    "sam": "iusman",
+    "first": "Iris",
+    "last": "Usman",
+    "mail": "iris.usman@example.com",
+    "title": "QA Engineer",
+    "department": "Engineering",
+    "manager": "ereyes",
+    "enabled": true
+  },
+  {
+    "sam": "kyoung",
+    "first": "Kai",
+    "last": "Young",
+    "mail": "kai.young@example.com",
+    "title": "Senior Software Engineer",
+    "department": "Engineering",
+    "manager": "ereyes",
+    "enabled": true
+  },
+  {
+    "sam": "gbaker",
+    "first": "Gus",
+    "last": "Baker",
+    "mail": "gus.baker@example.com",
+    "title": "Software Engineer",
+    "department": "Engineering",
+    "manager": "ereyes",
+    "enabled": true
+  },
+  {
+    "sam": "mito",
+    "first": "Maya",
+    "last": "Ito",
+    "mail": "maya.ito@example.com",
+    "title": "SRE",
+    "department": "Engineering",
+    "manager": "ereyes",
+    "enabled": true
+  },
+  {
+    "sam": "fsingh",
+    "first": "Fiona",
+    "last": "Singh",
+    "mail": "fiona.singh@example.com",
+    "title": "Software Engineer",
+    "department": "Engineering",
+    "manager": "ereyes",
+    "enabled": true
+  },
+  {
+    "sam": "fusman",
+    "first": "Fiona",
+    "last": "Usman",
+    "mail": "fiona.usman@example.com",
+    "title": "SRE",
+    "department": "Engineering",
+    "manager": "ereyes",
+    "enabled": true
+  },
+  {
+    "sam": "musman",
+    "first": "Maya",
+    "last": "Usman",
+    "mail": "maya.usman@example.com",
+    "title": "QA Engineer",
+    "department": "Engineering",
+    "manager": "ereyes",
+    "enabled": true
+  },
+  {
+    "sam": "dito",
+    "first": "Diana",
+    "last": "Ito",
+    "mail": "diana.ito@example.com",
+    "title": "QA Engineer",
+    "department": "Engineering",
+    "manager": "ereyes",
+    "enabled": true
+  },
+  {
+    "sam": "hxu",
+    "first": "Hana",
+    "last": "Xu",
+    "mail": "hana.xu@example.com",
+    "title": "Senior Software Engineer",
+    "department": "Engineering",
+    "manager": "ereyes",
+    "enabled": true
+  },
+  {
+    "sam": "xnash",
+    "first": "Xan",
+    "last": "Nash",
+    "mail": "xan.nash@example.com",
+    "title": "SRE",
+    "department": "Engineering",
+    "manager": "ereyes",
+    "enabled": true
+  },
+  {
+    "sam": "xmeyer",
+    "first": "Xan",
+    "last": "Meyer",
+    "mail": "xan.meyer@example.com",
+    "title": "Data Engineering Manager",
+    "department": "Engineering",
+    "manager": "ihill",
+    "enabled": false
+  },
+  {
+    "sam": "dquist",
+    "first": "Dev",
+    "last": "Quist",
+    "mail": "dev.quist@example.com",
+    "title": "Senior Software Engineer",
+    "department": "Engineering",
+    "manager": "xmeyer",
+    "enabled": true
+  },
+  {
+    "sam": "byoung",
+    "first": "Bianca",
+    "last": "Young",
+    "mail": "bianca.young@example.com",
+    "title": "QA Engineer",
+    "department": "Engineering",
+    "manager": "xmeyer",
+    "enabled": true
+  },
+  {
+    "sam": "cevans",
+    "first": "Chloe",
+    "last": "Evans",
+    "mail": "chloe.evans@example.com",
+    "title": "Software Engineer",
+    "department": "Engineering",
+    "manager": "xmeyer",
+    "enabled": true
+  },
+  {
+    "sam": "ntran",
+    "first": "Nora",
+    "last": "Tran",
+    "mail": "nora.tran@example.com",
+    "title": "Senior Software Engineer",
+    "department": "Engineering",
+    "manager": "xmeyer",
+    "enabled": true
+  },
+  {
+    "sam": "mmeyer",
+    "first": "Marco",
+    "last": "Meyer",
+    "mail": "marco.meyer@example.com",
+    "title": "Software Engineer",
+    "department": "Engineering",
+    "manager": "xmeyer",
+    "enabled": true
+  },
+  {
+    "sam": "tito",
+    "first": "Tara",
+    "last": "Ito",
+    "mail": "tara.ito@example.com",
+    "title": "QA Engineer",
+    "department": "Engineering",
+    "manager": "xmeyer",
+    "enabled": true
+  },
+  {
+    "sam": "cvega",
+    "first": "Chloe",
+    "last": "Vega",
+    "mail": "chloe.vega@example.com",
+    "title": "Software Engineer",
+    "department": "Engineering",
+    "manager": "xmeyer",
+    "enabled": true
+  },
+  {
+    "sam": "kdiaz",
+    "first": "Kira",
+    "last": "Diaz",
+    "mail": "kira.diaz@example.com",
+    "title": "SRE",
+    "department": "Engineering",
+    "manager": "xmeyer",
+    "enabled": true
+  },
+  {
+    "sam": "jnash",
+    "first": "Jack",
+    "last": "Nash",
+    "mail": "jack.nash@example.com",
+    "title": "Search Engineering Manager",
+    "department": "Engineering",
+    "manager": "ihill",
+    "enabled": true
+  },
+  {
+    "sam": "iquist",
+    "first": "Ivan",
+    "last": "Quist",
+    "mail": "ivan.quist@example.com",
+    "title": "QA Engineer",
+    "department": "Engineering",
+    "manager": "jnash",
+    "enabled": true
+  },
+  {
+    "sam": "sdiaz",
+    "first": "Sam",
+    "last": "Diaz",
+    "mail": "sam.diaz@example.com",
+    "title": "Senior Software Engineer",
+    "department": "Engineering",
+    "manager": "jnash",
+    "enabled": true
+  },
+  {
+    "sam": "stran",
+    "first": "Sam",
+    "last": "Tran",
+    "mail": "sam.tran@example.com",
+    "title": "SRE",
+    "department": "Engineering",
+    "manager": "jnash",
+    "enabled": true
+  },
+  {
+    "sam": "dlopez",
+    "first": "Diana",
+    "last": "Lopez",
+    "mail": "diana.lopez@example.com",
+    "title": "Senior Software Engineer",
+    "department": "Engineering",
+    "manager": "jnash",
+    "enabled": true
+  },
+  {
+    "sam": "uyoung",
+    "first": "Uma",
+    "last": "Young",
+    "mail": "uma.young@example.com",
+    "title": "Senior Software Engineer",
+    "department": "Engineering",
+    "manager": "jnash",
+    "enabled": true
+  },
+  {
+    "sam": "ykhan",
+    "first": "Yara",
+    "last": "Khan",
+    "mail": "yara.khan@example.com",
+    "title": "Software Engineer",
+    "department": "Engineering",
+    "manager": "jnash",
+    "enabled": true
+  },
+  {
+    "sam": "adiaz",
+    "first": "Alan",
+    "last": "Diaz",
+    "mail": "alan.diaz@example.com",
+    "title": "QA Engineer",
+    "department": "Engineering",
+    "manager": "jnash",
+    "enabled": true
+  },
+  {
+    "sam": "lzhou",
+    "first": "Lena",
+    "last": "Zhou",
+    "mail": "lena.zhou@example.com",
+    "title": "VP Product",
+    "department": "Product",
+    "manager": "cadler",
+    "enabled": true
+  },
+  {
+    "sam": "jhill",
+    "first": "Jade",
+    "last": "Hill",
+    "mail": "jade.hill@example.com",
+    "title": "Growth Lead",
+    "department": "Product",
+    "manager": "lzhou",
+    "enabled": true
+  },
+  {
+    "sam": "wchen",
+    "first": "Wren",
+    "last": "Chen",
+    "mail": "wren.chen@example.com",
+    "title": "Product Manager",
+    "department": "Product",
+    "manager": "jhill",
+    "enabled": false
+  },
+  {
+    "sam": "rchen",
+    "first": "Rosa",
+    "last": "Chen",
+    "mail": "rosa.chen@example.com",
+    "title": "Product Manager",
+    "department": "Product",
+    "manager": "jhill",
+    "enabled": true
+  },
+  {
+    "sam": "dvega",
+    "first": "Dev",
+    "last": "Vega",
+    "mail": "dev.vega@example.com",
+    "title": "Product Manager",
+    "department": "Product",
+    "manager": "jhill",
+    "enabled": true
+  },
+  {
+    "sam": "vfox",
+    "first": "Vik",
+    "last": "Fox",
+    "mail": "vik.fox@example.com",
+    "title": "Business Analyst",
+    "department": "Product",
+    "manager": "jhill",
+    "enabled": true
+  },
+  {
+    "sam": "ttran",
+    "first": "Tara",
+    "last": "Tran",
+    "mail": "tara.tran@example.com",
+    "title": "Business Analyst",
+    "department": "Product",
+    "manager": "jhill",
+    "enabled": true
+  },
+  {
+    "sam": "freyes",
+    "first": "Fiona",
+    "last": "Reyes",
+    "mail": "fiona.reyes@example.com",
+    "title": "Business Analyst",
+    "department": "Product",
+    "manager": "jhill",
+    "enabled": true
+  },
+  {
+    "sam": "fwong",
+    "first": "Farid",
+    "last": "Wong",
+    "mail": "farid.wong@example.com",
+    "title": "Core Lead",
+    "department": "Product",
+    "manager": "lzhou",
+    "enabled": true
+  },
+  {
+    "sam": "lortiz",
+    "first": "Lena",
+    "last": "Ortiz",
+    "mail": "lena.ortiz@example.com",
+    "title": "Business Analyst",
+    "department": "Product",
+    "manager": "fwong",
+    "enabled": true
+  },
+  {
+    "sam": "chill",
+    "first": "Chloe",
+    "last": "Hill",
+    "mail": "chloe.hill@example.com",
+    "title": "Business Analyst",
+    "department": "Product",
+    "manager": "fwong",
+    "enabled": true
+  },
+  {
+    "sam": "bkhan",
+    "first": "Ben",
+    "last": "Khan",
+    "mail": "ben.khan@example.com",
+    "title": "Product Manager",
+    "department": "Product",
+    "manager": "fwong",
+    "enabled": true
+  },
+  {
+    "sam": "xreyes",
+    "first": "Xan",
+    "last": "Reyes",
+    "mail": "xan.reyes@example.com",
+    "title": "Product Manager",
+    "department": "Product",
+    "manager": "fwong",
+    "enabled": true
+  },
+  {
+    "sam": "xhill",
+    "first": "Xan",
+    "last": "Hill",
+    "mail": "xan.hill@example.com",
+    "title": "Product Manager",
+    "department": "Product",
+    "manager": "fwong",
+    "enabled": true
+  },
+  {
+    "sam": "bwong",
+    "first": "Ben",
+    "last": "Wong",
+    "mail": "ben.wong@example.com",
+    "title": "Product Manager",
+    "department": "Product",
+    "manager": "fwong",
+    "enabled": true
+  },
+  {
+    "sam": "gchen",
+    "first": "Gus",
+    "last": "Chen",
+    "mail": "gus.chen@example.com",
+    "title": "Product Manager",
+    "department": "Product",
+    "manager": "fwong",
+    "enabled": true
+  },
+  {
+    "sam": "kchen",
+    "first": "Kira",
+    "last": "Chen",
+    "mail": "kira.chen@example.com",
+    "title": "Product Manager",
+    "department": "Product",
+    "manager": "fwong",
+    "enabled": true
+  },
+  {
+    "sam": "shill",
+    "first": "Sam",
+    "last": "Hill",
+    "mail": "sam.hill@example.com",
+    "title": "VP Design",
+    "department": "Design",
+    "manager": "cadler",
+    "enabled": true
+  },
+  {
+    "sam": "ivega",
+    "first": "Iris",
+    "last": "Vega",
+    "mail": "iris.vega@example.com",
+    "title": "Brand Lead",
+    "department": "Design",
+    "manager": "shill",
+    "enabled": true
+  },
+  {
+    "sam": "uevans",
+    "first": "Uma",
+    "last": "Evans",
+    "mail": "uma.evans@example.com",
+    "title": "Designer",
+    "department": "Design",
+    "manager": "ivega",
+    "enabled": true
+  },
+  {
+    "sam": "hzhou",
+    "first": "Hana",
+    "last": "Zhou",
+    "mail": "hana.zhou@example.com",
+    "title": "UX Researcher",
+    "department": "Design",
+    "manager": "ivega",
+    "enabled": true
+  },
+  {
+    "sam": "ngarcia",
+    "first": "Nico",
+    "last": "Garcia",
+    "mail": "nico.garcia@example.com",
+    "title": "UX Researcher",
+    "department": "Design",
+    "manager": "ivega",
+    "enabled": true
+  },
+  {
+    "sam": "nlopez",
+    "first": "Nora",
+    "last": "Lopez",
+    "mail": "nora.lopez@example.com",
+    "title": "Designer",
+    "department": "Design",
+    "manager": "ivega",
+    "enabled": true
+  },
+  {
+    "sam": "nortiz",
+    "first": "Nico",
+    "last": "Ortiz",
+    "mail": "nico.ortiz@example.com",
+    "title": "UX Researcher",
+    "department": "Design",
+    "manager": "ivega",
+    "enabled": true
+  },
+  {
+    "sam": "cbaker",
+    "first": "Carlos",
+    "last": "Baker",
+    "mail": "carlos.baker@example.com",
+    "title": "Designer",
+    "department": "Design",
+    "manager": "ivega",
+    "enabled": true
+  },
+  {
+    "sam": "kzhou",
+    "first": "Kira",
+    "last": "Zhou",
+    "mail": "kira.zhou@example.com",
+    "title": "UX Researcher",
+    "department": "Design",
+    "manager": "ivega",
+    "enabled": true
+  },
+  {
+    "sam": "hgarcia",
+    "first": "Hana",
+    "last": "Garcia",
+    "mail": "hana.garcia@example.com",
+    "title": "Designer",
+    "department": "Design",
+    "manager": "ivega",
+    "enabled": true
+  },
+  {
+    "sam": "uortiz",
+    "first": "Uma",
+    "last": "Ortiz",
+    "mail": "uma.ortiz@example.com",
+    "title": "Designer",
+    "department": "Design",
+    "manager": "ivega",
+    "enabled": true
+  },
+  {
+    "sam": "dnash",
+    "first": "Dev",
+    "last": "Nash",
+    "mail": "dev.nash@example.com",
+    "title": "Product Design Lead",
+    "department": "Design",
+    "manager": "shill",
+    "enabled": true
+  },
+  {
+    "sam": "phill",
+    "first": "Pia",
+    "last": "Hill",
+    "mail": "pia.hill@example.com",
+    "title": "UX Researcher",
+    "department": "Design",
+    "manager": "dnash",
+    "enabled": true
+  },
+  {
+    "sam": "ozhou",
+    "first": "Omar",
+    "last": "Zhou",
+    "mail": "omar.zhou@example.com",
+    "title": "Designer",
+    "department": "Design",
+    "manager": "dnash",
+    "enabled": true
+  },
+  {
+    "sam": "ausman",
+    "first": "Anya",
+    "last": "Usman",
+    "mail": "anya.usman@example.com",
+    "title": "Designer",
+    "department": "Design",
+    "manager": "dnash",
+    "enabled": true
+  },
+  {
+    "sam": "hfox",
+    "first": "Hana",
+    "last": "Fox",
+    "mail": "hana.fox@example.com",
+    "title": "Designer",
+    "department": "Design",
+    "manager": "dnash",
+    "enabled": true
+  },
+  {
+    "sam": "rpatel",
+    "first": "Rosa",
+    "last": "Patel",
+    "mail": "rosa.patel@example.com",
+    "title": "UX Researcher",
+    "department": "Design",
+    "manager": "dnash",
+    "enabled": true
+  },
+  {
+    "sam": "mbaker",
+    "first": "Maya",
+    "last": "Baker",
+    "mail": "maya.baker@example.com",
+    "title": "Designer",
+    "department": "Design",
+    "manager": "dnash",
+    "enabled": true
+  },
+  {
+    "sam": "madler",
+    "first": "Marco",
+    "last": "Adler",
+    "mail": "marco.adler@example.com",
+    "title": "Designer",
+    "department": "Design",
+    "manager": "dnash",
+    "enabled": true
+  },
+  {
+    "sam": "pjones",
+    "first": "Pia",
+    "last": "Jones",
+    "mail": "pia.jones@example.com",
+    "title": "VP Operations",
+    "department": "Operations",
+    "manager": "cadler",
+    "enabled": true
+  },
+  {
+    "sam": "nwong",
+    "first": "Nora",
+    "last": "Wong",
+    "mail": "nora.wong@example.com",
+    "title": "IT Lead",
+    "department": "Operations",
+    "manager": "pjones",
+    "enabled": true
+  },
+  {
+    "sam": "revans",
+    "first": "Rosa",
+    "last": "Evans",
+    "mail": "rosa.evans@example.com",
+    "title": "Coordinator",
+    "department": "Operations",
+    "manager": "nwong",
+    "enabled": true
+  },
+  {
+    "sam": "jgarcia",
+    "first": "Jack",
+    "last": "Garcia",
+    "mail": "jack.garcia@example.com",
+    "title": "Analyst",
+    "department": "Operations",
+    "manager": "nwong",
+    "enabled": true
+  },
+  {
+    "sam": "xxu",
+    "first": "Xan",
+    "last": "Xu",
+    "mail": "xan.xu@example.com",
+    "title": "Analyst",
+    "department": "Operations",
+    "manager": "nwong",
+    "enabled": true
+  },
+  {
+    "sam": "kbaker",
+    "first": "Kai",
+    "last": "Baker",
+    "mail": "kai.baker@example.com",
+    "title": "Coordinator",
+    "department": "Operations",
+    "manager": "nwong",
+    "enabled": true
+  },
+  {
+    "sam": "xpatel",
+    "first": "Xan",
+    "last": "Patel",
+    "mail": "xan.patel@example.com",
+    "title": "Analyst",
+    "department": "Operations",
+    "manager": "nwong",
+    "enabled": true
+  },
+  {
+    "sam": "tfox",
+    "first": "Tara",
+    "last": "Fox",
+    "mail": "tara.fox@example.com",
+    "title": "Coordinator",
+    "department": "Operations",
+    "manager": "nwong",
+    "enabled": true
+  },
+  {
+    "sam": "schen",
+    "first": "Sam",
+    "last": "Chen",
+    "mail": "sam.chen@example.com",
+    "title": "Analyst",
+    "department": "Operations",
+    "manager": "nwong",
+    "enabled": true
+  },
+  {
+    "sam": "bvega",
+    "first": "Ben",
+    "last": "Vega",
+    "mail": "ben.vega@example.com",
+    "title": "Analyst",
+    "department": "Operations",
+    "manager": "nwong",
+    "enabled": true
+  },
+  {
+    "sam": "mdiaz",
+    "first": "Maya",
+    "last": "Diaz",
+    "mail": "maya.diaz@example.com",
+    "title": "Analyst",
+    "department": "Operations",
+    "manager": "nwong",
+    "enabled": true
+  },
+  {
+    "sam": "hsingh",
+    "first": "Hana",
+    "last": "Singh",
+    "mail": "hana.singh@example.com",
+    "title": "Coordinator",
+    "department": "Operations",
+    "manager": "nwong",
+    "enabled": true
+  },
+  {
+    "sam": "atran",
+    "first": "Amir",
+    "last": "Tran",
+    "mail": "amir.tran@example.com",
+    "title": "Coordinator",
+    "department": "Operations",
+    "manager": "nwong",
+    "enabled": true
+  },
+  {
+    "sam": "bnash",
+    "first": "Bianca",
+    "last": "Nash",
+    "mail": "bianca.nash@example.com",
+    "title": "Support Lead",
+    "department": "Operations",
+    "manager": "pjones",
+    "enabled": true
+  },
+  {
+    "sam": "wquist",
+    "first": "Wren",
+    "last": "Quist",
+    "mail": "wren.quist@example.com",
+    "title": "Coordinator",
+    "department": "Operations",
+    "manager": "bnash",
+    "enabled": true
+  },
+  {
+    "sam": "igarcia",
+    "first": "Ivan",
+    "last": "Garcia",
+    "mail": "ivan.garcia@example.com",
+    "title": "Specialist",
+    "department": "Operations",
+    "manager": "bnash",
+    "enabled": true
+  },
+  {
+    "sam": "khill",
+    "first": "Kai",
+    "last": "Hill",
+    "mail": "kai.hill@example.com",
+    "title": "Coordinator",
+    "department": "Operations",
+    "manager": "bnash",
+    "enabled": true
+  },
+  {
+    "sam": "mevans",
+    "first": "Maya",
+    "last": "Evans",
+    "mail": "maya.evans@example.com",
+    "title": "Specialist",
+    "department": "Operations",
+    "manager": "bnash",
+    "enabled": true
+  },
+  {
+    "sam": "jortiz",
+    "first": "Jade",
+    "last": "Ortiz",
+    "mail": "jade.ortiz@example.com",
+    "title": "Coordinator",
+    "department": "Operations",
+    "manager": "bnash",
+    "enabled": false
+  },
+  {
+    "sam": "badler",
+    "first": "Ben",
+    "last": "Adler",
+    "mail": "ben.adler@example.com",
+    "title": "Specialist",
+    "department": "Operations",
+    "manager": "bnash",
+    "enabled": true
+  },
+  {
+    "sam": "zsingh",
+    "first": "Zane",
+    "last": "Singh",
+    "mail": "zane.singh@example.com",
+    "title": "Specialist",
+    "department": "Operations",
+    "manager": "bnash",
+    "enabled": true
+  },
+  {
+    "sam": "breyes",
+    "first": "Ben",
+    "last": "Reyes",
+    "mail": "ben.reyes@example.com",
+    "title": "Analyst",
+    "department": "Operations",
+    "manager": "bnash",
+    "enabled": true
+  },
+  {
+    "sam": "sito",
+    "first": "Sam",
+    "last": "Ito",
+    "mail": "sam.ito@example.com",
+    "title": "Analyst",
+    "department": "Operations",
+    "manager": "bnash",
+    "enabled": true
+  },
+  {
+    "sam": "lchen",
+    "first": "Leo",
+    "last": "Chen",
+    "mail": "leo.chen@example.com",
+    "title": "Analyst",
+    "department": "Operations",
+    "manager": "bnash",
+    "enabled": true
+  },
+  {
+    "sam": "ljones",
+    "first": "Lena",
+    "last": "Jones",
+    "mail": "lena.jones@example.com",
+    "title": "Analyst",
+    "department": "Operations",
+    "manager": "bnash",
+    "enabled": true
+  },
+  {
+    "sam": "uwong",
+    "first": "Uma",
+    "last": "Wong",
+    "mail": "uma.wong@example.com",
+    "title": "Finance Lead",
+    "department": "Operations",
+    "manager": "pjones",
+    "enabled": true
+  },
+  {
+    "sam": "tadler",
+    "first": "Tara",
+    "last": "Adler",
+    "mail": "tara.adler@example.com",
+    "title": "Coordinator",
+    "department": "Operations",
+    "manager": "uwong",
+    "enabled": true
+  },
+  {
+    "sam": "vjones",
+    "first": "Vik",
+    "last": "Jones",
+    "mail": "vik.jones@example.com",
+    "title": "Coordinator",
+    "department": "Operations",
+    "manager": "uwong",
+    "enabled": true
+  },
+  {
+    "sam": "idiaz",
+    "first": "Ivan",
+    "last": "Diaz",
+    "mail": "ivan.diaz@example.com",
+    "title": "Coordinator",
+    "department": "Operations",
+    "manager": "uwong",
+    "enabled": true
+  },
+  {
+    "sam": "vevans",
+    "first": "Vik",
+    "last": "Evans",
+    "mail": "vik.evans@example.com",
+    "title": "Analyst",
+    "department": "Operations",
+    "manager": "uwong",
+    "enabled": true
+  },
+  {
+    "sam": "jtran",
+    "first": "Jack",
+    "last": "Tran",
+    "mail": "jack.tran@example.com",
+    "title": "Specialist",
+    "department": "Operations",
+    "manager": "uwong",
+    "enabled": true
+  },
+  {
+    "sam": "kgarcia",
+    "first": "Kira",
+    "last": "Garcia",
+    "mail": "kira.garcia@example.com",
+    "title": "Analyst",
+    "department": "Operations",
+    "manager": "uwong",
+    "enabled": true
+  },
+  {
+    "sam": "rito",
+    "first": "Rosa",
+    "last": "Ito",
+    "mail": "rosa.ito@example.com",
+    "title": "Coordinator",
+    "department": "Operations",
+    "manager": "uwong",
+    "enabled": true
+  },
+  {
+    "sam": "busman",
+    "first": "Bianca",
+    "last": "Usman",
+    "mail": "bianca.usman@example.com",
+    "title": "Analyst",
+    "department": "Operations",
+    "manager": "uwong",
+    "enabled": true
+  }
+]
