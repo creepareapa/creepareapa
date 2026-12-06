@@ -69,3 +69,12 @@ To try it, start with an empty structure file and make yourself admin in `app-co
 
 and point `ORG_STRUCTURE_FILE` at a file containing `{"groups":[],"memberships":[]}`.
 
+### Permissions
+
+Every org-manager mutation that is not self-service (adding members, creating or retiring groups, approving,
+placing people in a profession, bootstrap, running checks) is authorised through the Backstage permission
+framework: `packages/backend/src/permissions/policy.ts` turns each org-manager permission into a conditional
+decision on rules (`LEADS_GROUP`, `CAN_MANAGE_MEMBERS`, `CAN_APPROVE`, `IS_ADMIN`) that read the org data itself.
+All other plugins stay allowed. The service re-checks the same rules inline, so a policy can narrow access but
+never widen it. Requests, leaving a team, withdrawing a request and suggestions stay self-service.
+

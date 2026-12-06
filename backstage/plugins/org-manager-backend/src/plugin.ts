@@ -9,6 +9,7 @@ import { notificationService } from '@backstage/plugin-notifications-node';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { createCatalogFactsProvider } from './catalogFacts';
+import { orgGroupResourceType } from './permissions';
 import { createRouter } from './router';
 import { OrgService } from './service';
 import { OrgStore } from './store';
@@ -37,9 +38,11 @@ export const orgManagerPlugin = createBackendPlugin({
         events: eventsServiceRef,
         lifecycle: coreServices.lifecycle,
         scheduler: coreServices.scheduler,
+        permissions: coreServices.permissions,
+        permissionsRegistry: coreServices.permissionsRegistry,
         notifications: notificationService,
       },
-      async init({ logger, config, database, httpRouter, httpAuth, userInfo, auth, catalog, events, lifecycle, scheduler, notifications }) {
+      async init({ logger, config, database, httpRouter, httpAuth, userInfo, auth, catalog, events, lifecycle, scheduler, notifications, permissions, permissionsRegistry }) {
         const knex = await database.getClient();
         if (!database.migrations?.skip) {
           await knex.migrate.latest({
@@ -93,7 +96,9 @@ export const orgManagerPlugin = createBackendPlugin({
           },
         });
 
-        httpRouter.use(createRouter({ service, httpAuth, userInfo }));
+        permissionsRegistry.addResourceType(orgGroupResourceType(() => service.authzContext()));
+
+        httpRouter.use(createRouter({ service, httpAuth, userInfo, permissions }));
       },
     });
   },

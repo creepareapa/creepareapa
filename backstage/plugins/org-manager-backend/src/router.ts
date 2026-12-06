@@ -1,10 +1,20 @@
-import { HttpAuthService, UserInfoService } from '@backstage/backend-plugin-api';
+import { HttpAuthService, PermissionsService, UserInfoService } from '@backstage/backend-plugin-api';
 import { InputError } from '@backstage/errors';
 import { parseEntityRef } from '@backstage/catalog-model';
 import express, { Request } from 'express';
 import Router from 'express-promise-router';
 import { z } from 'zod';
 import { OrgService } from './service';
+import {
+  orgManagerAdminPermission,
+  orgManagerApprovePermission,
+  orgManagerManageMembersPermission,
+  orgManagerManageProfessionPermission,
+  orgManagerManageStructurePermission,
+  orgRef,
+  ORG_REF_ORG,
+} from '@internal/backstage-plugin-org-manager-common';
+import { requireOrgPermission } from './permissions';
 import { GROUP_TYPES, ROLES } from './types';
 
 const name = z.string().min(1).max(63);
@@ -108,8 +118,9 @@ export function createRouter(deps: {
   service: OrgService;
   httpAuth: HttpAuthService;
   userInfo: UserInfoService;
+  permissions: PermissionsService;
 }) {
-  const { service, httpAuth, userInfo } = deps;
+  const { service, httpAuth, userInfo, permissions } = deps;
   const router = Router();
   router.use(express.json());
 
@@ -118,6 +129,33 @@ export function createRouter(deps: {
     const credentials = await httpAuth.credentials(req, { allow: ['user'] });
     const { userEntityRef } = await userInfo.getUserInfo(credentials);
     return parseEntityRef(userEntityRef).name;
+  }
+
+  /**
+   * Every mutation that is not self-service goes through the permission policy first. The service
+   * then re-checks the same rules inline, so the policy can narrow access but never widen it.
+   */
+  async function guard(
+    req: Request,
+    permission: Parameters<typeof requireOrgPermission>[2],
+    ref: string,
+  ) {
+    const credentials = await httpAuth.credentials(req, { allow: ['user'] });
+    await requireOrgPermission(permissions, credentials, permission, ref);
+  }
+  /** Structure changes under `parent`; the organisation itself needs an admin. */
+  const guardStructure = (req: Request, parent?: string) =>
+    parent
+      ? guard(req, orgManagerManageStructurePermission, parent)
+      : guard(req, orgManagerAdminPermission, ORG_REF_ORG);
+  const guardAdmin = (req: Request) => guard(req, orgManagerAdminPermission, ORG_REF_ORG);
+  async function guardMembers(req: Request, team: string, user: string) {
+    const { type } = await service.groupInfo(team);
+    await guard(
+      req,
+      type === 'profession' ? orgManagerManageProfessionPermission : orgManagerManageMembersPermission,
+      orgRef(team, user),
+    );
   }
 
   // Read-only; also called by the catalog composer with a service token.
@@ -146,10 +184,15 @@ export function createRouter(deps: {
   });
 
   router.post('/groups', async (req, res) => {
+    {
+      const g = parse(schemas.group, req.body);
+      if (g.parent) await guard(req, orgManagerManageStructurePermission, g.parent);
+    }
     await service.createGroup(await actor(req), parse(schemas.group, req.body) as any);
     res.status(201).end();
   });
   router.patch('/groups/:name', async (req, res) => {
+    await guardStructure(req, (await service.groupInfo(req.params.name)).parent);
     await service.updateGroup(
       await actor(req),
       req.params.name,
@@ -158,15 +201,24 @@ export function createRouter(deps: {
     res.status(204).end();
   });
   router.delete('/groups/:name', async (req, res) => {
+    await guardStructure(req, (await service.groupInfo(req.params.name)).parent);
     await service.deleteGroup(await actor(req), req.params.name);
     res.status(204).end();
   });
 
   router.post('/memberships', async (req, res) => {
+    {
+      const m = parse(schemas.member, req.body);
+      await guardMembers(req, m.team, m.user);
+    }
     const m = await service.addMember(await actor(req), parse(schemas.member, req.body) as any);
     res.status(201).json(m);
   });
   router.patch('/memberships/:id', async (req, res) => {
+    {
+      const t = await service.membershipTarget(id(req));
+      await guardMembers(req, t.team, t.user);
+    }
     await service.updateMember(
       await actor(req),
       id(req),
@@ -175,14 +227,24 @@ export function createRouter(deps: {
     res.status(204).end();
   });
   router.delete('/memberships/:id', async (req, res) => {
+    {
+      const t = await service.membershipTarget(id(req));
+      if (t.user !== (await actor(req))) await guardMembers(req, t.team, t.user); // leaving is self-service
+    }
     await service.removeMember(await actor(req), id(req));
     res.status(204).end();
   });
   router.post('/memberships/:id/approve', async (req, res) => {
+    await guard(req, orgManagerApprovePermission, (await service.membershipTarget(id(req))).team);
     await service.approve(await actor(req), id(req));
     res.status(204).end();
   });
   router.post('/memberships/:id/reject', async (req, res) => {
+    {
+      const t = await service.membershipTarget(id(req));
+      const me = await actor(req);
+      if (t.user !== me && t.requestedBy !== me) await guard(req, orgManagerApprovePermission, t.team); // withdrawing is self-service
+    }
     await service.reject(await actor(req), id(req));
     res.status(204).end();
   });
@@ -220,32 +282,40 @@ export function createRouter(deps: {
     res.status(204).end();
   });
   router.post('/checks/run', async (req, res) => {
+    await guardAdmin(req);
     res.json(await service.runChecksNow(await actor(req)));
   });
 
   router.post('/bootstrap/drafts', async (req, res) => {
+    await guardAdmin(req);
     res.status(201).json(await service.generateDraft(await actor(req), parse(schemas.draftOptions, req.body ?? {})));
   });
   router.get('/bootstrap/drafts', async (req, res) => {
+    await guardAdmin(req);
     res.json(await service.listDrafts(await actor(req)));
   });
   router.get('/bootstrap/drafts/:id', async (req, res) => {
+    await guardAdmin(req);
     res.json(await service.getDraft(await actor(req), id(req)));
   });
   router.put('/bootstrap/drafts/:id', async (req, res) => {
+    await guardAdmin(req);
     await service.updateDraft(await actor(req), id(req), parse(schemas.draft, req.body) as any);
     res.status(204).end();
   });
   router.delete('/bootstrap/drafts/:id', async (req, res) => {
+    await guardAdmin(req);
     await service.discardDraft(await actor(req), id(req));
     res.status(204).end();
   });
   router.post('/bootstrap/drafts/:id/apply', async (req, res) => {
+    await guardAdmin(req);
     await service.applyDraft(await actor(req), id(req));
     res.status(204).end();
   });
 
   router.post('/teams', async (req, res) => {
+    await guardStructure(req, parse(schemas.team, req.body).parent);
     await service.createTeam(await actor(req), parse(schemas.team, req.body));
     res.status(201).end();
   });
@@ -256,6 +326,11 @@ export function createRouter(deps: {
     res.status(201).json(await service.requestProfessionGroup(await actor(req), parse(schemas.professionGroupRequest, req.body)));
   });
   router.post('/team-requests/:id/approve', async (req, res) => {
+    {
+      const t = await service.requestTarget(id(req));
+      if (t.kind === 'profession') await guardAdmin(req);
+      else await guard(req, orgManagerManageStructurePermission, t.parent);
+    }
     await service.approveTeamRequest(await actor(req), id(req));
     res.status(204).end();
   });
@@ -264,6 +339,7 @@ export function createRouter(deps: {
     res.status(204).end();
   });
   router.post('/groups/:name/archive', async (req, res) => {
+    await guardStructure(req, (await service.groupInfo(req.params.name)).parent);
     await service.archiveGroup(await actor(req), req.params.name);
     res.status(204).end();
   });
@@ -272,6 +348,7 @@ export function createRouter(deps: {
     res.status(201).json(await service.requestProfession(await actor(req), req.params.name, b.user));
   });
   router.post('/professions/:name/move', async (req, res) => {
+    await guard(req, orgManagerManageProfessionPermission, orgRef(req.params.name, parse(schemas.move, req.body).user));
     await service.moveProfession(await actor(req), parse(schemas.move, req.body).user, req.params.name);
     res.status(204).end();
   });

@@ -1,6 +1,9 @@
 import { TestDatabases } from '@backstage/backend-test-utils';
 import { resolve } from 'node:path';
 import { FactsProvider } from './catalogFacts';
+import { AuthorizeResult } from '@backstage/plugin-permission-common';
+import { orgManagerAdminPermission } from '@internal/backstage-plugin-org-manager-common';
+import { orgGroupResourceType, orgGroupRules, parseOrgRef, requireOrgPermission } from './permissions';
 import { OrgService } from './service';
 import { OrgStore } from './store';
 import { UserFacts } from './types';
@@ -565,6 +568,42 @@ describe('OrgService archiving', () => {
       await w.service.dismissException('ann', item.id, 'known gap'); // now the assignee
       expect(await w.service.listExceptions('boss')).toEqual([]);
       expect((await w.service.listExceptions('boss', { status: 'dismissed' }))[0]).toMatchObject({ dismissedReason: 'known gap' });
+    });
+  });
+  describe('permission rules', () => {
+    it('expose the same authorisation logic the service uses inline', async () => {
+      const { service } = await setup();
+      const ctx = await service.authzContext();
+      const apply = (rule: keyof typeof orgGroupRules, group: string, user: string, subject?: string) =>
+        orgGroupRules[rule].apply({ group, subject, ctx }, { user });
+      expect(apply('leadsGroup', 't1', 'lead1')).toBe(true);
+      expect(apply('leadsGroup', 't2', 'lead1')).toBe(false);
+      expect(apply('leadsGroup', 't1', 'vp')).toBe(true); // lead of an ancestor
+      expect(apply('leadsGroup', 't1', 'eve')).toBe(false);
+      expect(apply('isAdmin', '@org', 'ceo')).toBe(true);
+      expect(apply('isAdmin', '@org', 'vp')).toBe(false);
+      // a line manager may place a report, but a team lead may not touch a profession
+      expect(apply('canManageMembers', 't2', 'lead1', 'bob')).toBe(true);
+      expect(apply('canManageMembers', 'swe', 'lead1', 'bob')).toBe(false);
+      expect(apply('canManageMembers', 'swe', 'carol', 'bob')).toBe(true); // the head
+      expect(apply('canApprove', 't1', 'lead1')).toBe(true);
+      expect(apply('canApprove', 't1', 'eve')).toBe(false);
+    });
+
+    it('loads resources from refs, and treats unknown groups as missing', async () => {
+      const { service } = await setup();
+      const [a, b, c] = await orgGroupResourceType(() => service.authzContext()).getResources(['t1#alice', '@org', 'nope']);
+      expect(a).toMatchObject({ group: 't1', subject: 'alice' });
+      expect(b).toMatchObject({ group: '@org' });
+      expect(c).toBeUndefined();
+      expect(parseOrgRef('t1#alice')).toEqual({ group: 't1', subject: 'alice' });
+    });
+
+    it('requireOrgPermission refuses unless the policy allows', async () => {
+      const decide = (result: AuthorizeResult) => ({ authorize: async () => [{ result }] });
+      await expect(requireOrgPermission(decide(AuthorizeResult.DENY), {}, orgManagerAdminPermission, '@org')).rejects.toThrow(/permission policy/);
+      await expect(requireOrgPermission(decide(AuthorizeResult.CONDITIONAL), {}, orgManagerAdminPermission, '@org')).rejects.toThrow(/permission policy/);
+      await expect(requireOrgPermission(decide(AuthorizeResult.ALLOW), {}, orgManagerAdminPermission, '@org')).resolves.toBeUndefined();
     });
   });
 });

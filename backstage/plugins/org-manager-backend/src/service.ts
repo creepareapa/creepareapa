@@ -68,6 +68,31 @@ const LEAD_REQUIRED: OrgGroupType[] = ['product-group', 'product', 'profession']
 export class OrgService {
   constructor(private readonly o: ServiceOptions) {}
 
+  // ---- permission-framework helpers -------------------------------------------
+
+  /** The authorisation context the permission rules evaluate against. */
+  async authzContext(): Promise<AuthzContext> {
+    return (await this.context()).ctx;
+  }
+
+  async groupInfo(name: string): Promise<{ type: OrgGroupType; parent?: string }> {
+    const g = (await this.context()).ctx.groups.get(name);
+    if (!g) throw new NotFoundError(`group "${name}" not found`);
+    return { type: g.type, ...(g.parent ? { parent: g.parent } : {}) };
+  }
+
+  async membershipTarget(id: number): Promise<{ team: string; user: string; requestedBy?: string }> {
+    const m = (await this.o.store.listOpenMemberships()).find(x => x.id === id);
+    if (!m) throw new NotFoundError(`membership ${id} not found`);
+    return { team: m.team, user: m.user, ...(m.requestedBy ? { requestedBy: m.requestedBy } : {}) };
+  }
+
+  async requestTarget(id: number): Promise<{ parent: string; kind: 'team' | 'profession' }> {
+    const r = await this.o.store.getGroupRequest(id);
+    if (!r) throw new NotFoundError(`request ${id} not found`);
+    return { parent: r.parent, kind: r.kind };
+  }
+
   // ---- context ---------------------------------------------------------
 
   private async context(): Promise<{
