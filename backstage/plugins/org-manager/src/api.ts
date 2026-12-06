@@ -108,6 +108,31 @@ export interface UserHit {
   department?: string;
 }
 
+export interface DraftGroup {
+  name: string;
+  type: GroupType;
+  displayName: string;
+  parent?: string;
+  lead?: string;
+  include: boolean;
+}
+
+export interface Draft {
+  groups: DraftGroup[];
+  members: { user: string; team: string }[];
+  unassigned: string[];
+  unclassified: string[];
+}
+
+export interface StoredDraft {
+  id: number;
+  status: 'draft' | 'applied' | 'discarded';
+  createdBy: string;
+  createdAt?: string;
+  draft: Draft;
+  problems?: string[];
+}
+
 export class OrgManagerClient {
   constructor(
     private readonly discovery: DiscoveryApi,
@@ -152,6 +177,14 @@ export class OrgManagerClient {
   removeMember = (id: number) => this.call<void>(`/memberships/${id}`, { method: 'DELETE' });
   approve = (id: number) => this.call<void>(`/memberships/${id}/approve`, { method: 'POST' });
   reject = (id: number) => this.call<void>(`/memberships/${id}/reject`, { method: 'POST' });
+  generateDraft = (opts: { minReports?: number; minProfession?: number }) =>
+    this.call<StoredDraft>('/bootstrap/drafts', { method: 'POST', body: opts });
+  listDrafts = () => this.call<StoredDraft[]>('/bootstrap/drafts');
+  getDraft = (id: number) => this.call<StoredDraft>(`/bootstrap/drafts/${id}`);
+  saveDraft = (id: number, draft: Draft) => this.call<void>(`/bootstrap/drafts/${id}`, { method: 'PUT', body: draft });
+  discardDraft = (id: number) => this.call<void>(`/bootstrap/drafts/${id}`, { method: 'DELETE' });
+  applyDraft = (id: number) => this.call<void>(`/bootstrap/drafts/${id}/apply`, { method: 'POST' });
+
   createTeam = (t: NewTeam & { lead: string; members?: string[] }) =>
     this.call<void>('/teams', { method: 'POST', body: t });
   requestTeam = (t: NewTeam & { proposedLead: string; reason?: string }) =>

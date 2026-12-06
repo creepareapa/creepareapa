@@ -361,4 +361,61 @@ describe('OrgService archiving', () => {
     const { service } = await setup();
     await expect(service.archiveGroup('ceo', 'prod')).rejects.toThrow(/first/);
   });
+  describe('bootstrap draft', () => {
+    async function emptyOrg(admins: string[]) {
+      const knex = await databases.init('SQLITE_3');
+      await knex.migrate.latest({ directory: resolve(__dirname, '../migrations') });
+      const people = [
+        u('boss', { title: 'CEO', department: 'Eng' }),
+        u('mgr', { manager: 'boss', department: 'Eng', title: 'Engineering Manager' }),
+        ...['p1', 'p2', 'p3', 'p4'].map(n => u(n, { manager: 'mgr', department: 'Eng', title: 'Software Engineer' })),
+      ];
+      const facts: FactsProvider = { listUsers: async () => people, getUser: async n => people.find(x => x.name === n) };
+      return new OrgService({ store: new OrgStore(knex), facts, admins, onChange: () => undefined });
+    }
+
+    it('is admin only', async () => {
+      const service = await emptyOrg(['boss']);
+      await expect(service.generateDraft('p1')).rejects.toThrow(/org admin/);
+      await expect(service.listDrafts('p1')).rejects.toThrow(/org admin/);
+    });
+
+    it('proposes, refuses until every group has a lead, then applies atomically', async () => {
+      const service = await emptyOrg(['boss']);
+      const { id, draft } = await service.generateDraft('boss', { minReports: 4 });
+      expect(draft.groups.map(g => g.type)).toEqual(expect.arrayContaining(['organization', 'product-group', 'product', 'team', 'profession']));
+      await expect(service.applyDraft('boss', id)).rejects.toThrow(/no head yet/);
+
+      // human review: choose the head of the profession
+      draft.groups.forEach(g => { if (g.type === 'profession') g.lead = 'p1'; });
+      await service.updateDraft('boss', id, draft);
+      expect((await service.getDraft('boss', id)).problems).toEqual([]);
+      await service.applyDraft('boss', id);
+
+      const view = await service.getView('boss');
+      expect(view.groups).toHaveLength(draft.groups.length);
+      const team = draft.groups.find(g => g.type === 'team')!;
+      const inTeam = view.memberships.filter(m => m.team === team.name);
+      expect(inTeam.map(m => m.user).sort()).toEqual(['mgr', 'p1', 'p2', 'p3', 'p4']);
+      expect(inTeam.every(m => m.allocation === 100 && m.primary)).toBe(true);
+      const swe = draft.groups.find(g => g.type === 'profession')!;
+      expect(view.memberships.filter(m => m.team === swe.name)).toHaveLength(4);
+      expect(view.memberships.find(m => m.team === swe.name && m.role === 'lead')?.user).toBe('p1');
+
+      // an applied draft cannot be applied twice
+      await expect(service.applyDraft('boss', id)).rejects.toThrow(/already applied/);
+      // and a second proposal on a populated org finds nobody left to place
+      const again = await service.generateDraft('boss');
+      expect(again.draft.groups.filter(g => g.type === 'team')).toEqual([]);
+    });
+
+    it('excluding a group excludes what hangs from it', async () => {
+      const service = await emptyOrg(['boss']);
+      const { id, draft } = await service.generateDraft('boss');
+      draft.groups.forEach(g => { g.lead ??= 'boss'; });
+      draft.groups.find(g => g.type === 'product')!.include = false;
+      await service.updateDraft('boss', id, draft);
+      await expect(service.applyDraft('boss', id)).rejects.toThrow(/excluded or missing/);
+    });
+  });
 });

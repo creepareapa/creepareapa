@@ -16,7 +16,8 @@ import {
   lineage,
 } from './authz';
 import { FactsProvider } from './catalogFacts';
-import { OrgStore, isLive } from './store';
+import { Draft, DraftOptions, draftProblems, proposeDraft } from './bootstrap';
+import { OrgStore, StoredDraft, isLive } from './store';
 import { suggestProfessions, suggestTeams } from './suggestions';
 import {
   GROUP_TYPES,
@@ -785,6 +786,139 @@ export class OrgService {
       });
     });
     await this.changed('group.archive');
+  }
+
+  // ---- bootstrap from the directory ----------------------------------------
+
+  private async requireAdmin(actor: string) {
+    const { ctx } = await this.context();
+    if (!isAdmin(ctx, actor)) throw new NotAllowedError('only an org admin can use the bootstrap draft');
+    return ctx;
+  }
+
+  /** Propose teams, products and professions from the AD manager graph. Changes nothing until applied. */
+  async generateDraft(actor: string, opts: Pick<DraftOptions, 'minReports' | 'minProfession'> = {}): Promise<StoredDraft> {
+    const ctx = await this.requireAdmin(actor);
+    const { open, users } = await this.context();
+    const live = open.filter(m => m.status !== 'pending' && isLive(m));
+    const root = [...ctx.groups.values()].find(g => g.type === 'organization' && !g.parent && !g.archived);
+    const draft = proposeDraft(users, {
+      ...opts,
+      existingRoot: root?.name,
+      placed: new Set(live.filter(m => !isProfGroup(ctx, m.team)).map(m => m.user)),
+      professed: new Set(live.filter(m => isProfGroup(ctx, m.team)).map(m => m.user)),
+      taken: new Set(ctx.groups.keys()),
+    });
+    const stored = await this.o.store.insertDraft(draft, actor);
+    await this.o.store.audit({
+      actor, action: 'bootstrap.draft', subject: String(stored.id),
+      details: { groups: draft.groups.length, members: draft.members.length, unassigned: draft.unassigned.length },
+    });
+    return stored;
+  }
+
+  async listDrafts(actor: string) {
+    await this.requireAdmin(actor);
+    return this.o.store.listDrafts();
+  }
+
+  private async openDraft(id: number): Promise<StoredDraft> {
+    const d = await this.o.store.getDraft(id);
+    if (!d) throw new NotFoundError(`draft ${id} not found`);
+    if (d.status !== 'draft') throw new ConflictError(`draft ${id} is already ${d.status}`);
+    return d;
+  }
+
+  async getDraft(actor: string, id: number) {
+    await this.requireAdmin(actor);
+    const d = await this.o.store.getDraft(id);
+    if (!d) throw new NotFoundError(`draft ${id} not found`);
+    const { groups } = await this.context();
+    return { ...d, problems: d.status === 'draft' ? draftProblems(d.draft, new Set(groups.map(g => g.name))) : [] };
+  }
+
+  async updateDraft(actor: string, id: number, draft: Draft) {
+    await this.requireAdmin(actor);
+    await this.openDraft(id);
+    for (const g of draft.groups) {
+      if (!NAME_RE.test(g.name) || g.name.length > 63) throw new InputError(`"${g.name}": name must be lowercase letters, digits and dashes`);
+      if (!GROUP_TYPES.includes(g.type)) throw new InputError(`"${g.name}": invalid type`);
+    }
+    if (new Set(draft.groups.map(g => g.name)).size !== draft.groups.length) throw new InputError('group names must be unique');
+    await this.o.store.updateDraft(id, { draft });
+  }
+
+  async discardDraft(actor: string, id: number) {
+    await this.requireAdmin(actor);
+    await this.openDraft(id);
+    await this.o.store.updateDraft(id, { status: 'discarded' });
+  }
+
+  /** Create everything the draft still includes, in one transaction. All or nothing. */
+  async applyDraft(actor: string, id: number) {
+    const ctx = await this.requireAdmin(actor);
+    const { open } = await this.context();
+    const d = (await this.openDraft(id)).draft;
+    const problems = draftProblems(d, new Set(ctx.groups.keys()));
+    if (problems.length) throw new InputError(`the draft is not ready: ${problems.slice(0, 5).join('; ')}`);
+
+    const included = d.groups.filter(g => g.include);
+    const kind = new Map(included.map(g => [g.name, g.type]));
+    for (const u of new Set([...included.map(g => g.lead!), ...d.members.map(m => m.user)])) {
+      await this.requireActivePerson(u);
+    }
+    const used = new Map<string, number>();
+    const primary = new Set<string>();
+    const professed = new Set<string>();
+    for (const m of open.filter(x => x.status === 'active' && isLive(x))) {
+      if (isProfGroup(ctx, m.team)) professed.add(m.user);
+      else used.set(m.user, (used.get(m.user) ?? 0) + m.allocation);
+      if (m.primary) primary.add(m.user);
+    }
+    const rows: { user: string; team: string; role: 'lead' | 'member'; allocation: number; primary: boolean }[] = [];
+    const add = (user: string, team: string, role: 'lead' | 'member') => {
+      const type = kind.get(team)!;
+      if (type === 'profession') {
+        if (professed.has(user)) return; // exactly one profession per person
+        professed.add(user);
+        rows.push({ user, team, role, allocation: 0, primary: false });
+      } else if (type === 'team') {
+        const allocation = Math.max(0, 100 - (used.get(user) ?? 0));
+        used.set(user, (used.get(user) ?? 0) + allocation);
+        const isPrimary = !primary.has(user);
+        primary.add(user);
+        rows.push({ user, team, role, allocation, primary: isPrimary });
+      } else {
+        rows.push({ user, team, role, allocation: 0, primary: false });
+      }
+    };
+    for (const g of included) add(g.lead!, g.name, 'lead');
+    for (const m of d.members) {
+      if (kind.has(m.team) && !rows.some(r => r.user === m.user && r.team === m.team)) add(m.user, m.team, 'member');
+    }
+
+    await this.o.store.transaction(async s => {
+      const placed = new Set<string>(ctx.groups.keys());
+      let pending = [...included];
+      while (pending.length) {
+        const next = pending.filter(g => !g.parent || placed.has(g.parent));
+        if (next.length === 0) throw new InputError('the draft has an unresolvable parent');
+        for (const g of next) {
+          await s.insertGroup({
+            name: g.name, type: g.type, ...(g.parent ? { parent: g.parent } : {}), displayName: g.displayName,
+          });
+          placed.add(g.name);
+        }
+        pending = pending.filter(g => !placed.has(g.name));
+      }
+      for (const r of rows) await s.insertMembership({ ...r, status: 'active', createdBy: actor });
+      await s.updateDraft(id, { status: 'applied' });
+      await s.audit({
+        actor, action: 'bootstrap.apply', subject: String(id),
+        details: { groups: included.length, memberships: rows.length },
+      });
+    });
+    await this.changed('bootstrap.apply');
   }
 
   // ---- seeding ---------------------------------------------------------

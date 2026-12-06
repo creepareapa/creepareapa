@@ -55,6 +55,19 @@ const schemas = {
     proposedLead: name,
     reason: z.string().max(2000).optional(),
   }),
+  draftOptions: z.object({
+    minReports: z.number().int().min(2).max(50).optional(),
+    minProfession: z.number().int().min(1).max(500).optional(),
+  }),
+  draft: z.object({
+    groups: z.array(z.object({
+      name, type: z.enum(GROUP_TYPES as [string, ...string[]]), displayName: z.string().min(1).max(200),
+      parent: name.optional(), lead: name.optional(), include: z.boolean(),
+    })).max(2000),
+    members: z.array(z.object({ user: name, team: name })).max(20000),
+    unassigned: z.array(name).max(20000),
+    unclassified: z.array(name).max(20000),
+  }),
   professionGroupRequest: z.object({
     name,
     displayName: z.string().min(1).max(200),
@@ -168,6 +181,28 @@ export function createRouter(deps: {
   router.post('/requests', async (req, res) => {
     const b = parse(schemas.request, req.body);
     res.status(201).json(await service.requestJoin(await actor(req), b.team, b.allocation));
+  });
+
+  router.post('/bootstrap/drafts', async (req, res) => {
+    res.status(201).json(await service.generateDraft(await actor(req), parse(schemas.draftOptions, req.body ?? {})));
+  });
+  router.get('/bootstrap/drafts', async (req, res) => {
+    res.json(await service.listDrafts(await actor(req)));
+  });
+  router.get('/bootstrap/drafts/:id', async (req, res) => {
+    res.json(await service.getDraft(await actor(req), id(req)));
+  });
+  router.put('/bootstrap/drafts/:id', async (req, res) => {
+    await service.updateDraft(await actor(req), id(req), parse(schemas.draft, req.body) as any);
+    res.status(204).end();
+  });
+  router.delete('/bootstrap/drafts/:id', async (req, res) => {
+    await service.discardDraft(await actor(req), id(req));
+    res.status(204).end();
+  });
+  router.post('/bootstrap/drafts/:id/apply', async (req, res) => {
+    await service.applyDraft(await actor(req), id(req));
+    res.status(204).end();
   });
 
   router.post('/teams', async (req, res) => {

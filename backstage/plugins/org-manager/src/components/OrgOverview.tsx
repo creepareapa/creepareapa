@@ -166,6 +166,7 @@ export function OrgOverview() {
       <ContentHeader title="Organisation">
         {(!mine || !myProfession) && <LinkButton variant="contained" color="primary" to="/org-manager/choose-team">{mine ? 'Choose your profession' : 'Choose your team'}</LinkButton>}
         <Button variant="outlined" color="primary" style={{ marginLeft: 8 }} onClick={() => setRequesting(true)}>New team</Button>
+        {view.admin && <LinkButton to="/org-manager/bootstrap" style={{ marginLeft: 8 }}>Bootstrap from directory</LinkButton>}
       </ContentHeader>
       <Grid container spacing={3}>
         {[

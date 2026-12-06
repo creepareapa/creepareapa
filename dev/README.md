@@ -57,3 +57,15 @@ is the source of truth and the seed file is ignored.
   head of the profession. A person, their manager or a team lead may *propose* one; team leads cannot assign it.
   Team and product pages show the profession breakdown ("3 DevOps Engineer, 2 Software Engineer").
 - Sample data plants: 3 joiners with no team, 4 people with no profession, one SRE filed under Software Engineer.
+
+### Bootstrap on an empty org
+
+Admin-only `/org-manager/bootstrap` proposes teams (managers with >= 4 reports), products, product groups and
+professions from the AD manager graph, lets you rename/re-parent/pick leads and heads, then applies it atomically.
+To try it, start with an empty structure file and make yourself admin in `app-config.local.yaml`:
+
+    orgManager:
+      admins: [cadler]
+
+and point `ORG_STRUCTURE_FILE` at a file containing `{"groups":[],"memberships":[]}`.
+

@@ -1,4 +1,5 @@
 import { Knex } from 'knex';
+import type { Draft } from './bootstrap';
 import { AuditEntry, GroupRequest, Membership, OrgGroup } from './types';
 
 const bool = (v: unknown) => v === true || v === 1 || v === '1';
@@ -30,6 +31,26 @@ function toRequest(r: any): GroupRequest {
     status: r.status,
     ...(r.decided_by ? { decidedBy: r.decided_by } : {}),
     createdAt: iso(r.created_at),
+  };
+}
+
+export interface StoredDraft {
+  id: number;
+  status: 'draft' | 'applied' | 'discarded';
+  createdBy: string;
+  createdAt?: string;
+  updatedAt?: string;
+  draft: Draft;
+}
+
+function toDraft(r: any): StoredDraft {
+  return {
+    id: r.id,
+    status: r.status,
+    createdBy: r.created_by,
+    createdAt: iso(r.created_at),
+    updatedAt: iso(r.updated_at),
+    draft: JSON.parse(r.payload),
   };
 }
 
@@ -128,6 +149,33 @@ export class OrgStore {
 
   async decideGroupRequest(id: number, status: 'approved' | 'rejected', decidedBy: string) {
     await this.db('group_requests').where({ id }).update({ status, decided_by: decidedBy });
+  }
+
+  // ---- bootstrap drafts ----------------------------------------------------
+
+  async insertDraft(draft: Draft, createdBy: string): Promise<StoredDraft> {
+    const [row] = await this.db('drafts')
+      .insert({ payload: JSON.stringify(draft), created_by: createdBy })
+      .returning('id');
+    const id = typeof row === 'object' ? (row as any).id : row;
+    return (await this.getDraft(id))!;
+  }
+
+  async getDraft(id: number): Promise<StoredDraft | undefined> {
+    const r = await this.db('drafts').where({ id }).first();
+    return r ? toDraft(r) : undefined;
+  }
+
+  async listDrafts(): Promise<StoredDraft[]> {
+    return (await this.db('drafts').orderBy('id', 'desc').limit(20)).map(toDraft);
+  }
+
+  async updateDraft(id: number, patch: { draft?: Draft; status?: StoredDraft['status'] }) {
+    await this.db('drafts').where({ id }).update({
+      ...(patch.draft ? { payload: JSON.stringify(patch.draft) } : {}),
+      ...(patch.status ? { status: patch.status } : {}),
+      updated_at: this.db.fn.now(),
+    });
   }
 
   async deleteGroup(name: string): Promise<void> {
