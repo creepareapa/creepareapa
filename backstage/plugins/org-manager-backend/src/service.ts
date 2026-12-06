@@ -55,6 +55,8 @@ function validateRole(r: unknown): MemberRole {
   return r as MemberRole;
 }
 
+const LEAD_REQUIRED: OrgGroupType[] = ['product-group', 'product', 'profession'];
+
 export class OrgService {
   constructor(private readonly o: ServiceOptions) {}
 
@@ -105,8 +107,8 @@ export class OrgService {
       groups.map(g => [g.name, leadsGroup(ctx, actor, g.name)]),
     );
     const requests = (await this.o.store.listPendingGroupRequests())
-      .filter(r => r.requestedBy === actor || canManageStructure(ctx, actor, r.parent))
-      .map(r => ({ ...r, canDecide: canManageStructure(ctx, actor, r.parent) }));
+      .filter(r => r.requestedBy === actor || this.canDecideRequest(ctx, actor, r))
+      .map(r => ({ ...r, canDecide: this.canDecideRequest(ctx, actor, r) }));
     for (const r of requests) {
       for (const u of [r.requestedBy, r.proposedLead]) {
         const f = users.find(x => x.name === u);
@@ -189,7 +191,8 @@ export class OrgService {
 
   // ---- groups ----------------------------------------------------------
 
-  async createGroup(actor: string, g: OrgGroup) {
+  async createGroup(actor: string, input: OrgGroup & { lead?: string }) {
+    const { lead, ...g } = input;
     if (!NAME_RE.test(g.name) || g.name.length > 63) {
       throw new InputError('name must be lowercase letters, digits and dashes (max 63)');
     }
@@ -226,14 +229,43 @@ export class OrgService {
       throw new ConflictError('an organization already exists');
     }
     if (ctx.groups.has(g.name)) throw new ConflictError(`"${g.name}" already exists`);
+    if (g.type === 'profession' && !isAdmin(ctx, actor)) {
+      throw new NotAllowedError('only an org admin can create a profession; you can suggest one instead');
+    }
     if (!canManageStructure(ctx, actor, g.parent) && !(empty && isAdmin(ctx, actor))) {
       throw new NotAllowedError('only a lead of the parent group may create groups under it');
     }
-    await this.o.store.insertGroup(g);
-    await this.o.store.audit({
-      actor, action: 'group.create', subject: g.name, team: g.parent, details: g,
-    });
+    if (LEAD_REQUIRED.includes(g.type)) {
+      if (!lead) throw new InputError(`a ${g.type} needs a lead so it never starts ownerless`);
+      await this.requireActivePerson(lead);
+      await this.insertGroupWithLead(actor, g, lead);
+    } else {
+      await this.o.store.insertGroup(g);
+      await this.o.store.audit({
+        actor, action: 'group.create', subject: g.name, team: g.parent, details: g,
+      });
+    }
     await this.changed('group.create');
+  }
+
+  private async requireActivePerson(user: string) {
+    const f = await this.o.facts.getUser(user);
+    if (!f) throw new NotFoundError(`user "${user}" is not in the directory`);
+    if (!f.enabled) throw new InputError(`"${user}" is disabled in the directory`);
+  }
+
+  /** Product groups, products and professions: the group and its lead/head, in one transaction. */
+  private async insertGroupWithLead(actor: string, g: OrgGroup, lead: string) {
+    await this.o.store.transaction(async s => {
+      await s.insertGroup(g);
+      await s.insertMembership({
+        user: lead, team: g.name, role: 'lead', allocation: 0, primary: false,
+        status: 'active', createdBy: actor,
+      });
+      await s.audit({
+        actor, action: 'group.create', subject: g.name, team: g.parent, details: { ...g, lead },
+      });
+    });
   }
 
   async updateGroup(
@@ -626,7 +658,7 @@ export class OrgService {
       throw new ConflictError(`a request for "${input.name}" is already waiting`);
     }
     const r = await this.o.store.insertGroupRequest({
-      name: input.name, displayName: input.displayName, parent: input.parent,
+      kind: 'team', name: input.name, displayName: input.displayName, parent: input.parent,
       proposedLead: input.proposedLead, requestedBy: actor,
       ...(input.description ? { description: input.description } : {}),
       ...(input.reason ? { reason: input.reason } : {}),
@@ -639,6 +671,51 @@ export class OrgService {
     return r;
   }
 
+  /** Teams: a lead of the parent product. Professions: an org admin. */
+  private canDecideRequest(ctx: AuthzContext, actor: string, r: GroupRequest): boolean {
+    return r.kind === 'profession' ? isAdmin(ctx, actor) : canManageStructure(ctx, actor, r.parent);
+  }
+
+  /** Anyone may suggest a profession; an org admin decides. */
+  async requestProfessionGroup(
+    actor: string,
+    input: { name: string; displayName: string; description?: string; parent: string; proposedLead: string; reason?: string },
+  ): Promise<GroupRequest> {
+    const { ctx } = await this.context();
+    await this.requireActivePerson(actor);
+    this.validateNewProfession(ctx, input);
+    await this.requireActivePerson(input.proposedLead);
+    const pending = await this.o.store.listPendingGroupRequests();
+    if (pending.some(r => r.name === input.name)) {
+      throw new ConflictError(`a request for "${input.name}" is already waiting`);
+    }
+    const r = await this.o.store.insertGroupRequest({
+      kind: 'profession', name: input.name, displayName: input.displayName, parent: input.parent,
+      proposedLead: input.proposedLead, requestedBy: actor,
+      ...(input.description ? { description: input.description } : {}),
+      ...(input.reason ? { reason: input.reason } : {}),
+    });
+    await this.o.store.audit({
+      actor, action: 'profession.request', subject: input.name, team: input.parent,
+      details: { head: input.proposedLead, reason: input.reason },
+    });
+    await this.changed('profession.request');
+    return r;
+  }
+
+  private validateNewProfession(ctx: AuthzContext, input: { name: string; parent: string }) {
+    if (!NAME_RE.test(input.name) || input.name.length > 63) {
+      throw new InputError('name must be lowercase letters, digits and dashes (max 63)');
+    }
+    if (ctx.groups.has(input.name)) throw new ConflictError(`"${input.name}" already exists`);
+    const parent = ctx.groups.get(input.parent);
+    if (!parent) throw new NotFoundError(`parent "${input.parent}" does not exist`);
+    if (parent.type !== 'organization' && parent.type !== 'profession-family') {
+      throw new InputError('professions live directly under the organisation or a profession family');
+    }
+    if (parent.archived) throw new InputError(`"${input.parent}" is archived`);
+  }
+
   private async pendingTeamRequest(id: number): Promise<GroupRequest> {
     const r = await this.o.store.getGroupRequest(id);
     if (!r) throw new NotFoundError(`team request ${id} not found`);
@@ -649,14 +726,25 @@ export class OrgService {
   async approveTeamRequest(actor: string, id: number) {
     const r = await this.pendingTeamRequest(id);
     const { ctx, open } = await this.context();
-    if (!canManageStructure(ctx, actor, r.parent)) {
-      throw new NotAllowedError('only a lead of the product can approve a new team');
+    if (!this.canDecideRequest(ctx, actor, r)) {
+      throw new NotAllowedError(
+        r.kind === 'profession' ? 'only an org admin can approve a new profession' : 'only a lead of the product can approve a new team',
+      );
     }
     // the world may have moved on since the request was made, so re-validate
-    await this.validateNewTeam(ctx, { name: r.name, parent: r.parent, lead: r.proposedLead });
-    await this.insertTeam(actor, open, ctx, {
-      name: r.name, displayName: r.displayName, description: r.description, parent: r.parent, lead: r.proposedLead,
-    });
+    if (r.kind === 'profession') {
+      this.validateNewProfession(ctx, r);
+      await this.requireActivePerson(r.proposedLead);
+      await this.insertGroupWithLead(actor, {
+        name: r.name, type: 'profession', parent: r.parent, displayName: r.displayName,
+        ...(r.description ? { description: r.description } : {}),
+      }, r.proposedLead);
+    } else {
+      await this.validateNewTeam(ctx, { name: r.name, parent: r.parent, lead: r.proposedLead });
+      await this.insertTeam(actor, open, ctx, {
+        name: r.name, displayName: r.displayName, description: r.description, parent: r.parent, lead: r.proposedLead,
+      });
+    }
     await this.o.store.decideGroupRequest(id, 'approved', actor);
     await this.o.store.audit({ actor, action: 'team.request.approve', subject: r.name, team: r.parent });
     await this.changed('team.request.approve');
@@ -666,8 +754,8 @@ export class OrgService {
     const r = await this.pendingTeamRequest(id);
     const { ctx } = await this.context();
     const withdrawing = r.requestedBy === actor;
-    if (!withdrawing && !canManageStructure(ctx, actor, r.parent)) {
-      throw new NotAllowedError('only a lead of the product can decline a new team');
+    if (!withdrawing && !this.canDecideRequest(ctx, actor, r)) {
+      throw new NotAllowedError('you cannot decline this request');
     }
     await this.o.store.decideGroupRequest(id, 'rejected', actor);
     await this.o.store.audit({

@@ -7,10 +7,10 @@ import ExpandMore from '@material-ui/icons/ExpandMore';
 import ChevronRight from '@material-ui/icons/ChevronRight';
 import AddIcon from '@material-ui/icons/Add';
 import { Content, ContentHeader, InfoCard, Link, LinkButton, Table, TableColumn } from '@backstage/core-components';
-import { Membership, TeamRequest } from '../api';
+import { Group, Membership, TeamRequest } from '../api';
 import { TreeNode, buildTree } from '../tree';
 import { useOrg } from './data';
-import { GroupDialog } from './GroupDialog';
+import { StructureKind, StructureWizard } from './StructureWizard';
 import { TeamWizard } from './TeamWizard';
 
 const useStyles = makeStyles(t => ({
@@ -31,13 +31,21 @@ const TYPE_LABEL: Record<string, string> = {
   profession: 'Profession', 'profession-family': 'Profession family',
 };
 
-function ProfessionRows() {
+const CHILD_KIND: Partial<Record<Group['type'], StructureKind>> = {
+  organization: 'product-group',
+  'product-group': 'product',
+};
+
+function ProfessionRows({ onNew }: { onNew(): void }) {
   const { view, displayName } = useOrg();
   const c = useStyles();
   const profs = view.groups.filter(g => g.type === 'profession' && !g.archived)
     .sort((a, b) => (a.displayName ?? a.name).localeCompare(b.displayName ?? b.name));
   return (
     <>
+      <Box p={1} display="flex" justifyContent="flex-end">
+        <Button size="small" color="primary" onClick={onNew} data-testid="new-profession">{view.admin ? 'New profession' : 'Suggest a profession'}</Button>
+      </Box>
       {profs.map(g => {
         const ms = view.memberships.filter(m => m.team === g.name);
         const heads = ms.filter(m => m.role !== 'member').map(m => displayName(m.user)).join(', ');
@@ -59,7 +67,8 @@ function NodeRow({ node, depth, onAdd }: { node: TreeNode; depth: number; onAdd(
   const { view, displayName } = useOrg();
   const [open, setOpen] = useState(depth < 2);
   const g = node.group;
-  const canAdd = view.canManage[g.name] && g.type !== 'team' && g.type !== 'product';
+  const childKind: StructureKind | undefined = CHILD_KIND[g.type];
+  const canAdd = !!view.canManage[g.name] && !!childKind;
   const canAddTeam = view.canManage[g.name] && (g.type === 'product');
   let leadText: ReactNode = node.leads.map(displayName).join(', ');
   if (node.leads.length === 0 && g.type === 'team') leadText = <em>no lead</em>;
@@ -92,8 +101,8 @@ function NodeRow({ node, depth, onAdd }: { node: TreeNode; depth: number; onAdd(
             </Tooltip>
           )}
           {canAdd && (
-            <Tooltip title="Add a group here">
-              <IconButton size="small" aria-label={`add under ${g.name}`} onClick={() => onAdd(g.name)}>
+            <Tooltip title={childKind === 'product' ? 'New product in this group' : 'New product group'}>
+              <IconButton size="small" aria-label={`add ${childKind} under ${g.name}`} onClick={() => onAdd(`${childKind}:${g.name}`)}>
                 <AddIcon fontSize="small" />
               </IconButton>
             </Tooltip>
@@ -138,9 +147,9 @@ export function OrgOverview() {
   ];
 
   const reqCols: TableColumn<TeamRequest>[] = [
-    { title: 'New team', render: r => <><strong>{r.displayName}</strong><br /><small>{r.reason}</small></> },
+    { title: 'Request', render: r => <><strong>{r.displayName}</strong> <Chip size="small" variant="outlined" label={r.kind === 'profession' ? 'profession' : 'team'} /><br /><small>{r.reason}</small></> },
     { title: 'In', render: r => nameOf(r.parent) },
-    { title: 'Proposed lead', render: r => displayName(r.proposedLead) },
+    { title: 'Proposed lead / head', render: r => displayName(r.proposedLead) },
     { title: 'Requested by', render: r => displayName(r.requestedBy) },
     {
       title: '', render: r => (
@@ -174,7 +183,7 @@ export function OrgOverview() {
         ))}
         {reqs.length > 0 && (
           <Grid item xs={12}>
-            <Table title={`New team requests (${reqs.length})`} options={{ paging: false, search: false, padding: 'dense' }} columns={reqCols} data={reqs} />
+            <Table title={`New team and profession requests (${reqs.length})`} options={{ paging: false, search: false, padding: 'dense' }} columns={reqCols} data={reqs} />
           </Grid>
         )}
         {review.length > 0 && (
@@ -193,17 +202,17 @@ export function OrgOverview() {
                 {tree.length === 0 && <Box p={2}><Typography>No groups yet.</Typography></Box>}
                 {tree.map(n => <NodeRow key={n.group.name} node={n} depth={0} onAdd={setAdding} />)}
               </>
-            ) : <ProfessionRows />}
+            ) : <ProfessionRows onNew={() => setAdding(`profession:${  view.groups.find(g => g.type === 'organization')?.name ?? ''}`)} />}
           </InfoCard>
         </Grid>
       </Grid>
       {requesting && <TeamWizard onClose={() => setRequesting(false)} />}
       {adding?.startsWith('team:') && <TeamWizard parent={adding.slice(5)} onClose={() => setAdding(undefined)} />}
       {adding && !adding.startsWith('team:') && (
-        <GroupDialog
-          parent={adding}
+        <StructureWizard
+          kind={adding.split(':')[0] as StructureKind}
+          parent={adding.slice(adding.indexOf(':') + 1)}
           onClose={() => setAdding(undefined)}
-          onSubmit={g => act(() => client.createGroup(g), `Created ${g.displayName ?? g.name}`).then(ok => ok && setAdding(undefined))}
         />
       )}
     </Content>

@@ -167,7 +167,41 @@ describe('OrgService', () => {
       await expect(service.createGroup('vp', { name: 'x', type: 'product' })).rejects.toThrow(/parent/);
       await expect(service.createGroup('vp', { name: 'x', type: 'product', parent: 't1' })).rejects.toThrow(/cannot contain/);
       await expect(service.createGroup('vp', { name: 'prod', type: 'product', parent: 'grp' })).rejects.toThrow(/exists/);
-      await service.createGroup('vp', { name: 'prod2', type: 'product', parent: 'grp', displayName: 'Prod 2' });
+      await service.createGroup('vp', { name: 'prod2', type: 'product', parent: 'grp', displayName: 'Prod 2', lead: 'bob' });
+    });
+
+    it('creates products, product groups and professions only together with a lead', async () => {
+      const { service } = await setup();
+      await expect(service.createGroup('vp', { name: 'p2', type: 'product', parent: 'grp' })).rejects.toThrow(/needs a lead/);
+      await expect(service.createGroup('vp', { name: 'p2', type: 'product', parent: 'grp', lead: 'dave' })).rejects.toThrow(/disabled/);
+      await expect(service.createGroup('vp', { name: 'p2', type: 'product', parent: 'grp', lead: 'nobody' })).rejects.toThrow(/not in the directory/);
+      await service.createGroup('vp', { name: 'p2', type: 'product', parent: 'grp', lead: 'bob' });
+      const view = await service.getView('vp');
+      expect(view.memberships.find(m => m.team === 'p2')).toMatchObject({ user: 'bob', role: 'lead', allocation: 0, primary: false });
+      // the new product's lead can now create teams in it
+      await service.createTeam('bob', { name: 'tx', parent: 'p2', lead: 'alice' });
+      // a product group is for admins only (it sits under the organisation)
+      await expect(service.createGroup('vp', { name: 'g2', type: 'product-group', parent: 'acme', lead: 'bob' })).rejects.toThrow(/lead of the parent/);
+      await service.createGroup('ceo', { name: 'g2', type: 'product-group', parent: 'acme', lead: 'bob' });
+    });
+
+    it('lets only an org admin create a profession; anyone can suggest one for an admin to decide', async () => {
+      const { service } = await setup();
+      await expect(service.createGroup('vp', { name: 'qa', type: 'profession', parent: 'acme', lead: 'bob' })).rejects.toThrow(/org admin/);
+      await service.createGroup('ceo', { name: 'qa', type: 'profession', parent: 'acme', lead: 'bob', displayName: 'QA' });
+
+      const r = await service.requestProfessionGroup('alice', {
+        name: 'design', displayName: 'Designer', parent: 'acme', proposedLead: 'carol', reason: 'we have designers',
+      });
+      expect(r.kind).toBe('profession');
+      const seenByAlice = (await service.getView('alice')).teamRequests;
+      expect(seenByAlice).toMatchObject([{ name: 'design', canDecide: false }]);
+      await expect(service.approveTeamRequest('vp', r.id)).rejects.toThrow(/org admin/); // a product-group lead is not enough
+      await service.approveTeamRequest('ceo', r.id);
+      const view = await service.getView('ceo');
+      expect(view.groups.find(g => g.name === 'design')?.type).toBe('profession');
+      expect(view.memberships.find(m => m.team === 'design')).toMatchObject({ user: 'carol', role: 'lead' });
+      expect(view.teamRequests).toEqual([]);
     });
 
     it('refuses to create a leaderless team through the generic path', async () => {

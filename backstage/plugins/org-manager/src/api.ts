@@ -19,6 +19,7 @@ export interface Group {
 
 export interface TeamRequest {
   id: number;
+  kind: 'team' | 'profession';
   name: string;
   displayName: string;
   description?: string;
@@ -139,7 +140,7 @@ export class OrgManagerClient {
     this.call<AuditEntry[]>(`/audit?team=${encodeURIComponent(team)}&limit=25`);
   searchUsers = (q: string) => this.call<UserHit[]>(`/users?q=${encodeURIComponent(q)}`);
 
-  createGroup = (g: Omit<Group, never>) => this.call<void>('/groups', { method: 'POST', body: g });
+  createGroup = (g: Group & { lead?: string }) => this.call<void>('/groups', { method: 'POST', body: g });
   updateGroup = (name: string, patch: Partial<Group>) =>
     this.call<void>(`/groups/${name}`, { method: 'PATCH', body: patch });
   deleteGroup = (name: string) => this.call<void>(`/groups/${name}`, { method: 'DELETE' });
@@ -155,6 +156,8 @@ export class OrgManagerClient {
     this.call<void>('/teams', { method: 'POST', body: t });
   requestTeam = (t: NewTeam & { proposedLead: string; reason?: string }) =>
     this.call<unknown>('/team-requests', { method: 'POST', body: t });
+  requestProfessionGroup = (t: NewTeam & { proposedLead: string; reason?: string }) =>
+    this.call<unknown>('/profession-requests', { method: 'POST', body: t });
   approveTeamRequest = (id: number) => this.call<void>(`/team-requests/${id}/approve`, { method: 'POST' });
   rejectTeamRequest = (id: number) => this.call<void>(`/team-requests/${id}/reject`, { method: 'POST' });
   archiveGroup = (name: string) => this.call<void>(`/groups/${name}/archive`, { method: 'POST' });

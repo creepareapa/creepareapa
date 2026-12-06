@@ -55,7 +55,8 @@ describe('composeOrg', () => {
     expect(find(r, 'Group', 'checkout').spec.children.sort()).toEqual(['team-a', 'team-b']);
     expect(find(r, 'Group', 'team-a').spec.parent).toBe('checkout');
     expect(find(r, 'Group', 'team-a').metadata.annotations[A.leads]).toBe('user:default/ann');
-    expect(codes(r)).toEqual(['team-no-lead']); // team-b only
+    expect(codes(r).filter(c => c === 'team-no-lead')).toEqual(['team-no-lead']); // team-b only
+    expect(codes(r).filter(c => c === 'group-no-lead')).toHaveLength(2); // the fixture's product and product group have no lead
   });
 
   it('supports a person in several teams with a single primary', () => {

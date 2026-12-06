@@ -68,6 +68,8 @@ export interface AuditEntry {
 /** A request for a new team, awaiting a decision by a lead of its parent. */
 export interface GroupRequest {
   id: number;
+  /** What is being asked for: a team (product lead decides) or a profession (org admin decides). */
+  kind: 'team' | 'profession';
   name: string;
   displayName: string;
   description?: string;

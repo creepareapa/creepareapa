@@ -19,6 +19,7 @@ function toGroup(r: any): OrgGroup {
 function toRequest(r: any): GroupRequest {
   return {
     id: r.id,
+    kind: r.kind ?? 'team',
     name: r.name,
     displayName: r.display_name,
     ...(r.description ? { description: r.description } : {}),
@@ -102,6 +103,7 @@ export class OrgStore {
   async insertGroupRequest(r: Omit<GroupRequest, 'id' | 'status' | 'createdAt'>): Promise<GroupRequest> {
     const [row] = await this.db('group_requests')
       .insert({
+        kind: r.kind,
         name: r.name,
         display_name: r.displayName,
         description: r.description ?? null,

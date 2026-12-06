@@ -18,6 +18,7 @@ const schemas = {
     displayName: z.string().max(200).optional(),
     description: z.string().max(2000).optional(),
     parent: name.optional(),
+    lead: name.optional(),
   }),
   groupPatch: z.object({
     type: z.enum(GROUP_TYPES as [string, ...string[]]).optional(),
@@ -47,6 +48,14 @@ const schemas = {
     members: z.array(name).max(100).optional(),
   }),
   teamRequest: z.object({
+    name,
+    displayName: z.string().min(1).max(200),
+    description: z.string().max(2000).optional(),
+    parent: name,
+    proposedLead: name,
+    reason: z.string().max(2000).optional(),
+  }),
+  professionGroupRequest: z.object({
     name,
     displayName: z.string().min(1).max(200),
     description: z.string().max(2000).optional(),
@@ -167,6 +176,9 @@ export function createRouter(deps: {
   });
   router.post('/team-requests', async (req, res) => {
     res.status(201).json(await service.requestTeam(await actor(req), parse(schemas.teamRequest, req.body)));
+  });
+  router.post('/profession-requests', async (req, res) => {
+    res.status(201).json(await service.requestProfessionGroup(await actor(req), parse(schemas.professionGroupRequest, req.body)));
   });
   router.post('/team-requests/:id/approve', async (req, res) => {
     await service.approveTeamRequest(await actor(req), id(req));

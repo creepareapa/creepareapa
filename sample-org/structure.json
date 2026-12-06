@@ -263,11 +263,25 @@
       "primary": true
     },
     {
+      "user": "gevans",
+      "team": "engineering-platform",
+      "role": "lead",
+      "allocation": 0,
+      "primary": false
+    },
+    {
       "user": "axu",
       "team": "engineering-payments-team",
       "role": "lead",
       "allocation": 100,
       "primary": true
+    },
+    {
+      "user": "axu",
+      "team": "engineering-payments",
+      "role": "lead",
+      "allocation": 0,
+      "primary": false
     },
     {
       "user": "ereyes",
@@ -277,6 +291,13 @@
       "primary": true
     },
     {
+      "user": "ereyes",
+      "team": "engineering-mobile",
+      "role": "lead",
+      "allocation": 0,
+      "primary": false
+    },
+    {
       "user": "xmeyer",
       "team": "engineering-data-team",
       "role": "lead",
@@ -284,11 +305,25 @@
       "primary": true
     },
     {
+      "user": "xmeyer",
+      "team": "engineering-data",
+      "role": "lead",
+      "allocation": 0,
+      "primary": false
+    },
+    {
       "user": "jnash",
       "team": "engineering-search-team",
       "role": "lead",
       "allocation": 100,
       "primary": true
+    },
+    {
+      "user": "jnash",
+      "team": "engineering-search",
+      "role": "lead",
+      "allocation": 0,
+      "primary": false
     },
     {
       "user": "lzhou",
@@ -305,11 +340,25 @@
       "primary": true
     },
     {
+      "user": "jhill",
+      "team": "product-growth",
+      "role": "lead",
+      "allocation": 0,
+      "primary": false
+    },
+    {
       "user": "fwong",
       "team": "product-core-team",
       "role": "lead",
       "allocation": 100,
       "primary": true
+    },
+    {
+      "user": "fwong",
+      "team": "product-core",
+      "role": "lead",
+      "allocation": 0,
+      "primary": false
     },
     {
       "user": "shill",
@@ -326,11 +375,25 @@
       "primary": true
     },
     {
+      "user": "ivega",
+      "team": "design-brand",
+      "role": "lead",
+      "allocation": 0,
+      "primary": false
+    },
+    {
       "user": "dnash",
       "team": "design-product-design-team",
       "role": "lead",
       "allocation": 100,
       "primary": true
+    },
+    {
+      "user": "dnash",
+      "team": "design-product-design",
+      "role": "lead",
+      "allocation": 0,
+      "primary": false
     },
     {
       "user": "pjones",
@@ -347,6 +410,13 @@
       "primary": true
     },
     {
+      "user": "nwong",
+      "team": "operations-it",
+      "role": "lead",
+      "allocation": 0,
+      "primary": false
+    },
+    {
       "user": "bnash",
       "team": "operations-support-team",
       "role": "lead",
@@ -354,11 +424,25 @@
       "primary": true
     },
     {
+      "user": "bnash",
+      "team": "operations-support",
+      "role": "lead",
+      "allocation": 0,
+      "primary": false
+    },
+    {
       "user": "uwong",
       "team": "operations-finance-team",
       "role": "lead",
       "allocation": 100,
       "primary": true
+    },
+    {
+      "user": "uwong",
+      "team": "operations-finance",
+      "role": "lead",
+      "allocation": 0,
+      "primary": false
     },
     {
       "user": "aadler",

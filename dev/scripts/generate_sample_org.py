@@ -127,6 +127,7 @@ def structure():
                                displayName=f"{mgr['sub']} Team"))
             team_of[mgr["sam"]] = team
             add(mgr["sam"], team, "lead")
+            add(mgr["sam"], prod, "lead", 0, False)  # the product's lead, carrying no extra allocation
     reports = [p for p in people if p["manager"] in team_of]
     unassigned = set(x["sam"] for x in rnd.sample(reports, 3))      # new joiners
     stale = [p for p in people if not p["enabled"] and p["manager"] in team_of]

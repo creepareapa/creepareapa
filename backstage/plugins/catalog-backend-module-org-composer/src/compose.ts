@@ -210,6 +210,10 @@ export function composeOrg(input: ComposeInput): ComposeResult {
       issue('warning', 'team-no-lead', `group:default/${g.name}`,
         `Team "${g.name}" has no lead.`);
     }
+    if ((g.type === 'product' || g.type === 'product-group') && !g.archived && leads.length === 0) {
+      issue('warning', 'group-no-lead', `group:default/${g.name}`,
+        `${g.type === 'product' ? 'Product' : 'Product group'} "${g.name}" has no lead.`);
+    }
     if (g.type === 'profession' && !g.archived && leads.length === 0) {
       issue('warning', 'profession-no-head', `group:default/${g.name}`,
         `Profession "${g.name}" has no head.`);
