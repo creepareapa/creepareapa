@@ -44,7 +44,36 @@ export interface ServiceOptions {
   notify?(user: string, payload: { title: string; description: string; link?: string }): Promise<void>;
   /** Days an unplaced person waits before their AD manager is asked. Default 7. */
   escalateAfterDays?: number;
+  /** Cap on how many leavers one nightly run may end without an admin's approval. */
+  leaverSafety?: LeaverSafety;
   now?(): Date;
+}
+
+export interface LeaverSafety {
+  /** Largest share of the people holding memberships that one run may end. 100 switches the cap off. */
+  maxPercent: number;
+  /** A run may always end this many, so small organisations are not blocked by a percentage. */
+  minAbsolute: number;
+}
+export const DEFAULT_LEAVER_SAFETY: LeaverSafety = { maxPercent: 5, minAbsolute: 5 };
+
+/** Reads and validates `orgManager.leaverSafety`; a typo must stop startup, not silently disable the cap. */
+export function parseLeaverSafety(raw: { maxPercent?: unknown; minAbsolute?: unknown } | undefined): LeaverSafety {
+  const maxPercent = raw?.maxPercent ?? DEFAULT_LEAVER_SAFETY.maxPercent;
+  const minAbsolute = raw?.minAbsolute ?? DEFAULT_LEAVER_SAFETY.minAbsolute;
+  if (typeof maxPercent !== 'number' || !(maxPercent > 0 && maxPercent <= 100)) {
+    throw new Error('orgManager.leaverSafety.maxPercent must be a number above 0 and at most 100');
+  }
+  if (typeof minAbsolute !== 'number' || !Number.isInteger(minAbsolute) || minAbsolute < 0) {
+    throw new Error('orgManager.leaverSafety.minAbsolute must be a whole number, 0 or more');
+  }
+  return { maxPercent, minAbsolute };
+}
+
+/** Would ending `leavers` people, out of `baseline` holding memberships, exceed the cap? */
+export function leaverCap(baseline: number, leavers: number, cfg: LeaverSafety = DEFAULT_LEAVER_SAFETY) {
+  const limit = Math.max(cfg.minAbsolute, Math.ceil((baseline * cfg.maxPercent) / 100));
+  return { limit, exceeded: leavers > limit };
 }
 
 const isProfGroup = (ctx: AuthzContext, name: string) => ctx.groups.get(name)?.type === 'profession';
@@ -849,7 +878,7 @@ export class OrgService {
 
   private async requireAdmin(actor: string) {
     const { ctx } = await this.context();
-    if (!isAdmin(ctx, actor)) throw new NotAllowedError('only an org admin can use the bootstrap draft');
+    if (!isAdmin(ctx, actor)) throw new NotAllowedError('only an org admin can do this');
     return ctx;
   }
 
@@ -1011,7 +1040,9 @@ export class OrgService {
    * The nightly rules. Automatic: ending leavers' memberships. Everything else is surfaced as an
    * exception for a person to decide, and clears itself when the condition does.
    */
-  async runNightly(): Promise<{ leavers: number; movers: number; found: number; escalated: number }> {
+  async runNightly(
+    opts: { approveLeavers?: boolean; approvedBy?: string } = {},
+  ): Promise<{ leavers: number; leaversBlocked: number; movers: number; found: number; escalated: number }> {
     const { users, groups, open } = await this.context();
     const [snapshots, owned] = await Promise.all([
       this.o.store.listSnapshots(),
@@ -1022,19 +1053,47 @@ export class OrgService {
     const byName = new Map(users.map(x => [x.name, x]));
     const live = open.filter(m => m.status === 'active' && isLive(m, now));
 
+    // Safety cap: if far more people than usual look like leavers, the directory data is more
+    // likely wrong than the whole company leaving. End nobody and ask an admin instead.
+    const state = [...res.state];
+    const cap = leaverCap(new Set(live.map(m => m.user)).size, res.leavers.length, this.o.leaverSafety);
+    const blocked = cap.exceeded && !opts.approveLeavers;
+    const leavers = blocked ? [] : res.leavers;
+    const existingJob = await this.o.store.listExceptions({ source: 'job' });
+    if (blocked) {
+      const root = groups.find(g => !g.parent);
+      const detail =
+        `${res.leavers.length} people are disabled in the directory and still hold memberships, above the cap of ${cap.limit}. ` +
+        `Nobody was ended. Check the directory status mapping, then approve if it is right.`;
+      state.push({
+        code: 'leaver-cap-exceeded', subject: root ? `group:default/${root.name}` : 'org', team: root?.name,
+        severity: 'error', detail,
+      });
+      if (!existingJob.some(r => r.code === 'leaver-cap-exceeded' && r.status !== 'resolved')) {
+        await this.o.store.audit({
+          actor: 'system', action: 'leaver.blocked', subject: 'org',
+          details: { count: res.leavers.length, limit: cap.limit, users: res.leavers.map(l => l.user) },
+        });
+        const admins = new Set([
+          ...this.o.admins,
+          ...live.filter(m => groups.find(g => g.name === m.team && !g.parent) && m.role !== 'member').map(m => m.user),
+        ]);
+        for (const a of admins) await this.tell(a, 'Leaver clean-up paused', detail);
+      }
+    }
+
     // leavers: end their memberships (the only automatic change), then tell people
-    for (const l of res.leavers) {
+    for (const l of leavers) {
       await this.o.store.transaction(async s => {
         for (const m of l.memberships) await s.updateMembership(m.id, { endDate: now.toISOString(), primary: false });
         await s.audit({
           actor: 'system', action: 'member.leaver', subject: l.user,
-          details: { teams: l.memberships.map(m => m.team) },
+          details: { teams: l.memberships.map(m => m.team), ...(opts.approvedBy ? { approvedBy: opts.approvedBy } : {}) },
         });
       });
     }
-    const existingJob = await this.o.store.listExceptions({ source: 'job' });
     const events: Found[] = [];
-    for (const l of res.leavers) {
+    for (const l of leavers) {
       const teams = [...new Set(l.memberships.map(m => m.team))];
       const others = live.filter(m => m.user !== l.user); // a leaver cannot be asked to follow up
       const f: Found = {
@@ -1059,9 +1118,9 @@ export class OrgService {
     await this.o.store.applyPlan(raise(existingJob, events), 'job');
 
     // state findings: close what cleared (and any manager-changed whose manager is now on the person's team)
-    const stateCodes = new Set(['team-manager-mismatch', 'title-profession-mismatch', 'owner-missing']);
+    const stateCodes = new Set(['team-manager-mismatch', 'title-profession-mismatch', 'owner-missing', 'leaver-cap-exceeded']);
     const current = await this.o.store.listExceptions({ source: 'job' });
-    const plan = reconcile(current, res.state, r => stateCodes.has(r.code));
+    const plan = reconcile(current, state, r => stateCodes.has(r.code));
     const teamOf = (u: string) => new Set(live.filter(m => m.user === u && groups.find(g => g.name === m.team)?.type === 'team').map(m => m.team));
     for (const r of current.filter(x => x.code === 'manager-changed' && x.status === 'open')) {
       const u = r.subject.split('/').pop()!;
@@ -1086,8 +1145,11 @@ export class OrgService {
     }
 
     await this.o.store.replaceSnapshots(res.snapshots);
-    if (res.leavers.length) await this.changed('member.leaver');
-    return { leavers: res.leavers.length, movers: res.movers.length, found: res.state.length, escalated };
+    if (leavers.length) await this.changed('member.leaver');
+    return {
+      leavers: leavers.length, leaversBlocked: blocked ? res.leavers.length : 0,
+      movers: res.movers.length, found: state.length, escalated,
+    };
   }
 
   private async canActOn(actor: string, r: ExceptionRow) {
@@ -1185,9 +1247,9 @@ export class OrgService {
     };
   }
 
-  async runChecksNow(actor: string) {
+  async runChecksNow(actor: string, opts: { approveLeavers?: boolean } = {}) {
     await this.requireAdmin(actor);
-    return this.runNightly();
+    return this.runNightly({ approveLeavers: opts.approveLeavers, approvedBy: opts.approveLeavers ? actor : undefined });
   }
 
   // ---- seeding ---------------------------------------------------------

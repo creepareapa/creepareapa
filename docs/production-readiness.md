@@ -25,11 +25,13 @@ The base `app-config.yaml` `catalog.providers.ldapOrg` block holds **development
 - **Transport and account:** `ldaps://`, a read-only service account, and your internal CA available to Node (`NODE_EXTRA_CA_CERTS`). The bind password comes from the ExternalSecret (`LDAP_BIND_PASSWORD`).
 - Status: only the dev OpenLDAP mapping is verified. **Not verified against AD.**
 
-### Leaver clean-up has no safety cap
-The nightly job ends the memberships of everyone the directory reports as disabled, automatically. It first runs about 2 minutes after the pod starts, and then every 24 hours. If the status mapping were wrong (for example everyone looks disabled), it would end everybody's memberships; the audit log would show it, but you would be repairing it by hand.
-- **Before the first production start:** point at a staging AD or a copy, start the backend, and read the log line `Org issues by code: {... "leaver-membership": N}` and `GET /api/org-manager/v1/people?enabled=false`. N and the list must match what you expect from AD. Only then connect production.
-- **Recommended follow-up (not built):** a cap such as "refuse to end more than 5% of memberships in one run, and raise an exception instead".
-- Status: logic and tests verified against the sample data. Not verified against real AD.
+### Leaver clean-up safety cap
+The nightly job ends the memberships of everyone the directory reports as disabled. It first runs about 2 minutes after the pod starts, then every 24 hours. A wrong status mapping (everyone looks disabled), a bad LDAP response or a mass directory change must not silently end hundreds of memberships, so there is a cap:
+- One run ends at most `max(minAbsolute, maxPercent % of the people holding memberships)`; defaults `maxPercent: 5`, `minAbsolute: 5` (`orgManager.leaverSafety`, validated at startup; `maxPercent: 100` switches it off on purpose). For 1000 people that is 50 in one night.
+- Above the cap **nobody is ended** (all or nothing). An error item "Leaver clean-up paused" appears on the health page, the audit log gets a `leaver.blocked` row, and admins get a notification, once. The item clears itself when the number is back under the cap.
+- An admin who has checked the list (`GET /api/org-manager/v1/people?enabled=false`) approves with **Approve and end memberships** on the health page (or `POST /api/org-manager/checks/run` with `{"approveLeavers": true}`). Every ended membership is audited with `approvedBy`.
+- **Still do this before the first production start:** point at a staging AD or a copy and read the log line `Org issues by code: {... "leaver-membership": N}`, so a wrong mapping is caught before the cap has to be.
+- Status: logic, thresholds, approval and refusal are unit tested; verified live against the sample OpenLDAP (blocked, no duplicate notifications or audit rows, admin approval ends the leavers). **Not verified against real AD.**
 
 ### Postgres
 - **The structure lives in this database.** Teams, memberships, leads, the audit log and drafts exist nowhere else, so enable automated backups with point-in-time recovery, and test a restore. With Crossplane this is a property of your XRD/composition, which this repo does not define.

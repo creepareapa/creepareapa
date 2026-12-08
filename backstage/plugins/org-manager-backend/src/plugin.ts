@@ -11,17 +11,12 @@ import { resolve } from 'node:path';
 import { createCatalogFactsProvider } from './catalogFacts';
 import { orgGroupResourceType } from './permissions';
 import { createRouter } from './router';
-import { OrgService } from './service';
+import { OrgService, parseLeaverSafety } from './service';
 import { OrgStore } from './store';
 
 /** Topic the catalog org composer listens on to re-sync immediately. */
 export const ORG_CHANGED_TOPIC = 'org-manager.changed';
 
-/**
- * Config (all optional):
- *   orgManager.admins:   [entity names]  break-glass admins, needed to create the first org
- *   orgManager.seedFile: path to JSON {groups, memberships} imported when the DB is empty
- */
 /** Sample/seed data must never be imported into a production database by accident. */
 export function assertSeedAllowed(seedFile: string | undefined, nodeEnv: string | undefined, allow?: boolean) {
   if (seedFile && nodeEnv === 'production' && !allow) {
@@ -32,6 +27,12 @@ export function assertSeedAllowed(seedFile: string | undefined, nodeEnv: string 
   }
 }
 
+/**
+ * Config (all optional):
+ *   orgManager.leaverSafety: {maxPercent: 5, minAbsolute: 5}  most leavers one run may end unapproved
+ *   orgManager.admins:   [entity names]  break-glass admins, needed to create the first org
+ *   orgManager.seedFile: path to JSON {groups, memberships} imported when the DB is empty
+ */
 export const orgManagerPlugin = createBackendPlugin({
   pluginId: 'org-manager',
   register(env) {
@@ -73,6 +74,10 @@ export const orgManagerPlugin = createBackendPlugin({
           facts: createCatalogFactsProvider(catalog, auth),
           admins: config.getOptionalStringArray('orgManager.admins') ?? [],
           escalateAfterDays: config.getOptionalNumber('orgManager.escalateAfterDays') ?? 7,
+          leaverSafety: parseLeaverSafety({
+            maxPercent: config.getOptionalNumber('orgManager.leaverSafety.maxPercent'),
+            minAbsolute: config.getOptionalNumber('orgManager.leaverSafety.minAbsolute'),
+          }),
           notify: async (user, payload) => {
             await notifications.send({
               recipients: { type: 'entity', entityRef: `user:default/${user}` },

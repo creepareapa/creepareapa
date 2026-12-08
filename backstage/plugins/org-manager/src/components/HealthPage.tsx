@@ -13,7 +13,7 @@ const LABEL: Record<string, string> = {
   'leaver-membership': 'Leaver still on a team', 'leaver-ended': 'Leaver removed',
   'manager-changed': 'Manager changed', 'team-manager-mismatch': 'Team vs manager',
   'title-profession-mismatch': 'Title vs profession', 'owner-missing': 'Ownership',
-  'multiple-professions': 'Several professions', 'allocation-over': 'Over-allocated', 'allocation-under': 'Under-allocated',
+  'leaver-cap-exceeded': 'Leaver clean-up paused', 'multiple-professions': 'Several professions', 'allocation-over': 'Over-allocated', 'allocation-under': 'Under-allocated',
 };
 const SEV: Record<string, 'default' | 'primary' | 'secondary'> = { error: 'secondary', warning: 'primary', info: 'default' };
 
@@ -38,6 +38,7 @@ export function HealthPage() {
   const items = useLoad(() => client.listExceptions('open'), [view]);
   const [assigning, setAssigning] = useState<OrgException>();
   const [dismissing, setDismissing] = useState<OrgException>();
+  const [approving, setApproving] = useState<OrgException>();
   const [who, setWho] = useState<UserHit | null>(null);
   const [reason, setReason] = useState('');
 
@@ -57,6 +58,11 @@ export function HealthPage() {
     {
       title: '', sorting: false, cellStyle: { whiteSpace: 'nowrap' as const }, render: e => (
         <Box display="flex" style={{ gap: 4 }}>
+          {view.admin && e.code === 'leaver-cap-exceeded' && (
+            <Button size="small" color="primary" variant="contained" data-testid="approve-leavers" onClick={() => setApproving(e)}>
+              Approve and end memberships
+            </Button>
+          )}
           <Button size="small" onClick={() => { setWho(null); setAssigning(e); }}>Assign</Button>
           <Button size="small" onClick={() => { setReason(''); setDismissing(e); }}>Dismiss</Button>
           <Button size="small" onClick={async () => after(await act(() => client.resolveException(e.id), 'Marked resolved'))}>Resolve</Button>
@@ -128,6 +134,28 @@ export function HealthPage() {
             <Button color="primary" variant="contained" disabled={!who}
               onClick={async () => { const ok = await act(() => client.assignException(assigning.id, who!.name), `Assigned to ${who!.displayName}`); if (ok) { setAssigning(undefined); items.refresh(); } }}>
               Assign
+            </Button>
+          </DialogActions>
+        </Dialog>
+      )}
+      {approving && (
+        <Dialog open onClose={() => setApproving(undefined)} fullWidth maxWidth="sm">
+          <DialogTitle>End these memberships?</DialogTitle>
+          <DialogContent>
+            <Typography variant="body2" gutterBottom>{approving.detail}</Typography>
+            <Typography variant="body2">
+              This ends every leaver's memberships now and records you as the approver. Only do this if the list of
+              disabled accounts in the directory is what you expect.
+            </Typography>
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={() => setApproving(undefined)}>Cancel</Button>
+            <Button color="primary" variant="contained" data-testid="confirm-approve-leavers"
+              onClick={async () => {
+                const ok = await act(() => client.runChecks({ approveLeavers: true }), 'Leavers ended');
+                if (ok) { setApproving(undefined); items.refresh(); }
+              }}>
+              End memberships
             </Button>
           </DialogActions>
         </Dialog>

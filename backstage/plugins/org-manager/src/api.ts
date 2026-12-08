@@ -218,7 +218,11 @@ export class OrgManagerClient {
   dismissException = (id: number, reason: string) =>
     this.call<void>(`/exceptions/${id}/dismiss`, { method: 'POST', body: { reason } });
   resolveException = (id: number) => this.call<void>(`/exceptions/${id}/resolve`, { method: 'POST' });
-  runChecks = () => this.call<{ leavers: number; movers: number; found: number; escalated: number }>('/checks/run', { method: 'POST' });
+  runChecks = (opts: { approveLeavers?: boolean } = {}) =>
+    this.call<{ leavers: number; leaversBlocked: number; movers: number; found: number; escalated: number }>('/checks/run', {
+      method: 'POST',
+      body: opts,
+    });
 
   generateDraft = (opts: { minReports?: number; minProfession?: number }) =>
     this.call<StoredDraft>('/bootstrap/drafts', { method: 'POST', body: opts });

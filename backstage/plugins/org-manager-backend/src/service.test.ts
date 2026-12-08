@@ -4,7 +4,7 @@ import { FactsProvider } from './catalogFacts';
 import { AuthorizeResult } from '@backstage/plugin-permission-common';
 import { orgManagerAdminPermission } from '@internal/backstage-plugin-org-manager-common';
 import { orgGroupResourceType, orgGroupRules, parseOrgRef, requireOrgPermission } from './permissions';
-import { OrgService } from './service';
+import { LeaverSafety, OrgService, leaverCap, parseLeaverSafety } from './service';
 import { OrgStore } from './store';
 import { UserFacts } from './types';
 
@@ -422,7 +422,7 @@ describe('OrgService archiving', () => {
     });
   });
   describe('exceptions and the nightly job', () => {
-    async function world() {
+    async function world(leaverSafety?: LeaverSafety) {
       const knex = await databases.init('SQLITE_3');
       await knex.migrate.latest({ directory: resolve(__dirname, '../migrations') });
       let people: UserFacts[] = [
@@ -439,7 +439,7 @@ describe('OrgService archiving', () => {
         listOwnedEntities: async () => [{ ref: 'component:default/svc', owner: 'group:default/ghost' }],
       };
       const service = new OrgService({
-        store: new OrgStore(knex), facts, admins: [], onChange: () => undefined,
+        store: new OrgStore(knex), facts, admins: [], onChange: () => undefined, leaverSafety,
         notify: async (user, p) => { sent.push({ user, title: p.title }); }, now: () => clock,
       });
       await service.seed({
@@ -487,6 +487,79 @@ describe('OrgService archiving', () => {
       expect((await w.service.audit({ user: 'ben' })).some(e => e.action === 'member.leaver' && e.actor === 'system')).toBe(true);
       await w.service.runNightly(); // nothing new the second night
       expect((await w.service.listExceptions('boss')).filter(r => r.code === 'leaver-ended')).toHaveLength(1);
+    });
+
+    describe('leaver safety cap', () => {
+      // 4 people hold memberships; 25% of 4 is 1, so two leavers in one night is "too many"
+      const strict: LeaverSafety = { maxPercent: 25, minAbsolute: 0 };
+      const disable = (w: Awaited<ReturnType<typeof world>>, ...names: string[]) =>
+        w.setPeople(w.people().map(p => (names.includes(p.name) ? { ...p, enabled: false } : p)));
+      const holds = async (w: Awaited<ReturnType<typeof world>>, user: string) =>
+        (await w.service.getView('boss')).memberships.some(m => m.user === user);
+
+      it('ends nobody when too many people look like leavers, raises one error and tells the admin once', async () => {
+        const w = await world(strict);
+        disable(w, 'ann', 'ben');
+        expect(await w.service.runNightly()).toMatchObject({ leavers: 0, leaversBlocked: 2 });
+        expect(await holds(w, 'ann')).toBe(true);
+        expect(await holds(w, 'ben')).toBe(true);
+        const item = (await w.service.listExceptions('boss')).find(r => r.code === 'leaver-cap-exceeded')!;
+        expect(item).toMatchObject({ severity: 'error', team: 'acme' });
+        expect(item.detail).toMatch(/2 people .* above the cap of 1/);
+        expect(w.sent.filter(s => s.user === 'boss' && /paused/.test(s.title))).toHaveLength(1);
+        const blocked = (await w.service.audit({})).filter(e => e.action === 'leaver.blocked');
+        expect(blocked).toHaveLength(1);
+        expect(blocked[0]).toMatchObject({ actor: 'system', details: { count: 2, limit: 1 } });
+        // the next night: still blocked, but not another notification, audit row or duplicate item
+        await w.service.runNightly();
+        expect(w.sent.filter(s => /paused/.test(s.title))).toHaveLength(1);
+        expect((await w.service.audit({})).filter(e => e.action === 'leaver.blocked')).toHaveLength(1);
+        expect((await w.service.listExceptions('boss')).filter(r => r.code === 'leaver-cap-exceeded')).toHaveLength(1);
+      });
+
+      it('closes the item by itself and proceeds once the number is back under the cap', async () => {
+        const w = await world(strict);
+        disable(w, 'ann', 'ben');
+        await w.service.runNightly();
+        w.setPeople(w.people().map(p => (p.name === 'ann' ? { ...p, enabled: true } : p)));
+        expect(await w.service.runNightly()).toMatchObject({ leavers: 1, leaversBlocked: 0 });
+        expect(await holds(w, 'ben')).toBe(false);
+        expect((await w.service.listExceptions('boss')).some(r => r.code === 'leaver-cap-exceeded')).toBe(false);
+      });
+
+      it('lets an admin approve: ends them regardless, recording who approved', async () => {
+        const w = await world(strict);
+        disable(w, 'ann', 'ben');
+        await w.service.runNightly();
+        expect(await w.service.runChecksNow('boss', { approveLeavers: true })).toMatchObject({ leavers: 2, leaversBlocked: 0 });
+        expect(await holds(w, 'ann')).toBe(false);
+        expect(await holds(w, 'ben')).toBe(false);
+        const ended = (await w.service.audit({ user: 'ann' })).find(e => e.action === 'member.leaver')!;
+        expect(ended.details).toMatchObject({ approvedBy: 'boss' });
+        expect((await w.service.listExceptions('boss')).some(r => r.code === 'leaver-cap-exceeded')).toBe(false);
+      });
+
+      it('refuses approval from anyone who is not an admin', async () => {
+        const w = await world(strict);
+        disable(w, 'ann', 'ben');
+        await expect(w.service.runChecksNow('lead', { approveLeavers: true })).rejects.toThrow(/org admin/);
+        expect(await holds(w, 'ann')).toBe(true);
+      });
+
+      it('always lets a few through (minAbsolute), and can be switched off (100%)', async () => {
+        const small = await world({ maxPercent: 25, minAbsolute: 2 });
+        disable(small, 'ann', 'ben');
+        expect(await small.service.runNightly()).toMatchObject({ leavers: 2, leaversBlocked: 0 });
+        const off = await world({ maxPercent: 100, minAbsolute: 0 });
+        disable(off, 'ann', 'ben');
+        expect(await off.service.runNightly()).toMatchObject({ leavers: 2, leaversBlocked: 0 });
+      });
+
+      it('the default cap does not stop a normal single departure', async () => {
+        const w = await world();
+        disable(w, 'ben');
+        expect(await w.service.runNightly()).toMatchObject({ leavers: 1, leaversBlocked: 0 });
+      });
     });
 
     it("never assigns a leaver's own cleanup to the leaver", async () => {
@@ -605,5 +678,22 @@ describe('OrgService archiving', () => {
       await expect(requireOrgPermission(decide(AuthorizeResult.CONDITIONAL), {}, orgManagerAdminPermission, '@org')).rejects.toThrow(/permission policy/);
       await expect(requireOrgPermission(decide(AuthorizeResult.ALLOW), {}, orgManagerAdminPermission, '@org')).resolves.toBeUndefined();
     });
+  });
+});
+
+describe('leaver cap arithmetic and config', () => {
+  it('uses the larger of the percentage and the absolute floor', () => {
+    expect(leaverCap(1000, 50)).toEqual({ limit: 50, exceeded: false });
+    expect(leaverCap(1000, 51)).toEqual({ limit: 50, exceeded: true });
+    expect(leaverCap(40, 5)).toEqual({ limit: 5, exceeded: false });
+    expect(leaverCap(40, 6)).toEqual({ limit: 5, exceeded: true });
+    expect(leaverCap(0, 0).exceeded).toBe(false);
+  });
+  it('defaults sensibly and rejects values that would silently disable the cap', () => {
+    expect(parseLeaverSafety(undefined)).toEqual({ maxPercent: 5, minAbsolute: 5 });
+    expect(parseLeaverSafety({ maxPercent: 10 })).toEqual({ maxPercent: 10, minAbsolute: 5 });
+    for (const bad of [{ maxPercent: 0 }, { maxPercent: 101 }, { maxPercent: '5' }, { minAbsolute: -1 }, { minAbsolute: 1.5 }]) {
+      expect(() => parseLeaverSafety(bad as any)).toThrow(/leaverSafety/);
+    }
   });
 });

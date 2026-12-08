@@ -278,5 +278,9 @@ orgComposer:
 
 # Org structure authoring. Sample data (`seedFile`) is dev-only: see app-config.dev.yaml.
 orgManager:
+  # Leaver safety cap: one nightly run ends at most max(minAbsolute, maxPercent % of the people holding
+  # memberships). Above that nobody is ended, an error item appears on the health page and admins are
+  # notified until an admin approves. maxPercent: 100 switches the cap off. These are the defaults.
+  # leaverSafety: { maxPercent: 5, minAbsolute: 5 }
   # Break-glass admins (entity names). Normal admins are leads of the root organisation.
   admins: []

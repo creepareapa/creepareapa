@@ -38,7 +38,7 @@ Admins are the leads of the root organisation plus `orgManager.admins` in config
 ## Keeping the data correct
 - **Bootstrap:** an admin generates a draft from the AD manager graph (managers with 4+ reports become teams), edits it, applies it atomically.
 - **Onboarding:** a new person gets "Choose your team" (ranked by manager's team, department, peers with the same title), then a profession.
-- **Nightly job** (and *Run checks now*): leavers (disabled in AD) have their memberships ended automatically (the only automatic change, audit actor `system`); movers (manager changed), drift (title vs profession, manager's team vs primary team), ownership (components owned by missing or retired groups), escalation of unplaced people to their manager after `orgManager.escalateAfterDays`.
+- **Nightly job** (and *Run checks now*): leavers (disabled in AD) have their memberships ended automatically (the only automatic change, audit actor `system`), unless far more people than usual look like leavers: then nobody is ended and an admin must approve (`orgManager.leaverSafety`); movers (manager changed), drift (title vs profession, manager's team vs primary team), ownership (components owned by missing or retired groups), escalation of unplaced people to their manager after `orgManager.escalateAfterDays`.
 - **Health page** (`/org-manager/health`): coverage, teams without a lead, open exceptions, assign/dismiss/resolve. Exceptions are upserted by (code, subject) and resolve themselves when the condition clears.
 
 ## Components

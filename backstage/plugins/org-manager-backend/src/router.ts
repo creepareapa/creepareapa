@@ -23,6 +23,7 @@ const role = z.enum(ROLES as [string, ...string[]]);
 const allocation = z.number().int().min(0).max(100);
 
 const schemas = {
+  runChecks: z.object({ approveLeavers: z.boolean().optional() }).optional(),
   group: z.object({
     name,
     type: z.enum(GROUP_TYPES as [string, ...string[]]),
@@ -292,7 +293,8 @@ export function createRouter(deps: {
   });
   router.post('/checks/run', async (req, res) => {
     await guardAdmin(req);
-    res.json(await service.runChecksNow(await actor(req)));
+    const body = parse(schemas.runChecks, req.body) ?? {};
+    res.json(await service.runChecksNow(await actor(req), body));
   });
 
   router.post('/bootstrap/drafts', async (req, res) => {

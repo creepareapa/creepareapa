@@ -9,7 +9,7 @@
        orgManager:
          admins: [alice, bob]      # directory logins; reduce to break-glass names later
    ```
-3. Start against a **staging copy of AD first** and check the log line `Org issues by code: {...}` and the leaver list (`/api/org-manager/v1/people?enabled=false`) before connecting production (see "Leaver clean-up has no safety cap").
+3. Start against a **staging copy of AD first** and check the log line `Org issues by code: {...}` and the leaver list (`/api/org-manager/v1/people?enabled=false`) before connecting production (see "Leaver clean-up safety cap").
 4. Sign in as an admin, open `/org-manager/bootstrap`, generate a draft from the AD manager graph, rename and re-parent, give every product group, product and team a lead and every profession a head, then **Apply**. Applying is atomic and refuses name clashes.
 5. Open `/org-manager/health`: work down teams without a lead, people without a team or profession.
 6. Tell people to sign in: new joiners see *Choose your team* then *Choose your profession*.
@@ -24,6 +24,7 @@
 | Situation | What to do |
 |---|---|
 | Someone left | Nothing: disabled in AD, the nightly job ends their memberships, raises `leaver-ended` for a lead. Run *Run checks now* for it to happen sooner |
+| **Leaver clean-up paused** (error item, admin notification) | More people than the cap look like leavers. Check `GET /api/org-manager/v1/people?enabled=false` against AD (and the directory status mapping). If it is right, click *Approve and end memberships* on the health page; if not, fix the directory data and the item clears itself. The cap is `orgManager.leaverSafety` |
 | Someone changed manager | A `manager-changed` item goes to the old and new leads; they confirm or move the person |
 | A component shows an owner that does not exist | `owner-missing` item. Fix `spec.owner` in the repo's `catalog-info.yaml` to a team Group, or recreate the team |
 | New product, product group or profession | In the app (not git): *New product group* (admin), *New product* (lead of the group), *New profession* (admin, or *Suggest a profession*) |
