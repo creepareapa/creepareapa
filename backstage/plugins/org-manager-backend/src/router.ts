@@ -1,4 +1,4 @@
-import { createPublicRouter } from './publicApi';
+import { Queries, createPublicRouter, createQueries } from './publicApi';
 import { HttpAuthService, PermissionsService, UserInfoService } from '@backstage/backend-plugin-api';
 import { InputError, NotAllowedError } from '@backstage/errors';
 import { parseEntityRef } from '@backstage/catalog-model';
@@ -121,6 +121,9 @@ export function createRouter(deps: {
   httpAuth: HttpAuthService;
   userInfo: UserInfoService;
   permissions: PermissionsService;
+  /** Source of the org API's answers; the plugin passes a cached one. Defaults to building it per request. */
+  publicQueries?: () => Promise<Queries>;
+  publicMaxAgeSeconds?: number;
 }) {
   const { service, httpAuth, userInfo, permissions } = deps;
   const router = Router();
@@ -161,7 +164,14 @@ export function createRouter(deps: {
   }
 
   // Stable read-only API for other applications; separate from the UI routes below.
-  router.use('/v1', createPublicRouter({ snapshot: () => service.publicSnapshot(), httpAuth }));
+  router.use(
+    '/v1',
+    createPublicRouter({
+      getQueries: deps.publicQueries ?? (async () => createQueries(await service.publicSnapshot())),
+      httpAuth,
+      maxAgeSeconds: deps.publicMaxAgeSeconds,
+    }),
+  );
 
   // Read-only; also called by the catalog composer with a service token.
   router.get('/structure', async (req, res) => {

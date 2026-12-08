@@ -282,5 +282,7 @@ orgManager:
   # memberships). Above that nobody is ended, an error item appears on the health page and admins are
   # notified until an admin approves. maxPercent: 100 switches the cap off. These are the defaults.
   # leaverSafety: { maxPercent: 5, minAbsolute: 5 }
+  # Org API snapshot cache in seconds (default 30, 0 = off). Org changes invalidate it immediately.
+  # api: { cacheSeconds: 30 }
   # Break-glass admins (entity names). Normal admins are leads of the root organisation.
   admins: []

@@ -10,6 +10,7 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { createCatalogFactsProvider } from './catalogFacts';
 import { orgGroupResourceType } from './permissions';
+import { createSnapshotCache } from './publicApi';
 import { createRouter } from './router';
 import { OrgService, parseLeaverSafety } from './service';
 import { OrgStore } from './store';
@@ -29,6 +30,7 @@ export function assertSeedAllowed(seedFile: string | undefined, nodeEnv: string 
 
 /**
  * Config (all optional):
+ *   orgManager.api.cacheSeconds: 30  how long the read-only org API reuses an answer (0 = off)
  *   orgManager.leaverSafety: {maxPercent: 5, minAbsolute: 5}  most leavers one run may end unapproved
  *   orgManager.admins:   [entity names]  break-glass admins, needed to create the first org
  *   orgManager.seedFile: path to JSON {groups, memberships} imported when the DB is empty
@@ -69,6 +71,11 @@ export const orgManagerPlugin = createBackendPlugin({
           await events.publish({ topic: ORG_CHANGED_TOPIC, eventPayload: { reason: 'startup' } });
         });
 
+        // Short cache in front of the read-only org API; any committed org change drops it at once.
+        const cacheSeconds = config.getOptionalNumber('orgManager.api.cacheSeconds') ?? 30;
+        if (!(cacheSeconds >= 0)) throw new Error('orgManager.api.cacheSeconds must be 0 or more');
+        const apiCache: { current?: ReturnType<typeof createSnapshotCache> } = {};
+
         const service = new OrgService({
           store: new OrgStore(knex),
           facts: createCatalogFactsProvider(catalog, auth),
@@ -85,9 +92,15 @@ export const orgManagerPlugin = createBackendPlugin({
             });
           },
           onChange: async reason => {
+            apiCache.current?.invalidate();
             if (!ready) return;
             await events.publish({ topic: ORG_CHANGED_TOPIC, eventPayload: { reason } });
           },
+        });
+
+        apiCache.current = createSnapshotCache(() => service.publicSnapshot(), {
+          ttlMs: cacheSeconds * 1000,
+          onStale: e => logger.warn(`Org API served a stale answer: ${e instanceof Error ? e.message : e}`),
         });
 
         const seedFile = config.getOptionalString('orgManager.seedFile');
@@ -114,7 +127,13 @@ export const orgManagerPlugin = createBackendPlugin({
 
         permissionsRegistry.addResourceType(orgGroupResourceType(() => service.authzContext()));
 
-        httpRouter.use(createRouter({ service, httpAuth, userInfo, permissions }));
+        httpRouter.use(
+          createRouter({
+            service, httpAuth, userInfo, permissions,
+            publicQueries: () => apiCache.current!.get(),
+            publicMaxAgeSeconds: cacheSeconds,
+          }),
+        );
       },
     });
   },

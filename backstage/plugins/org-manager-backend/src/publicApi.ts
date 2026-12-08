@@ -220,6 +220,61 @@ export function createQueries(s: Snapshot) {
   return { people, person, groups, group, professions, tree };
 }
 
+export type Queries = ReturnType<typeof createQueries>;
+
+/**
+ * Keeps the built answer (snapshot plus its indexes) for `ttlMs`, so a burst of API calls costs one
+ * read of groups, memberships and users instead of one each.
+ *  - single-flight: callers that arrive while it is being rebuilt share that one rebuild;
+ *  - `invalidate()` drops it at once (an org change just committed) and discards any rebuild that
+ *    started before the change, so a stale answer is never stored;
+ *  - if a rebuild fails, the previous answer is served for up to `10 x ttl` rather than failing every
+ *    consumer because of a brief database or catalog hiccup.
+ * `ttlMs <= 0` turns caching off (concurrent callers still share one load).
+ */
+export function createSnapshotCache(
+  load: () => Promise<Snapshot>,
+  opts: { ttlMs: number; now?: () => number; onStale?: (error: unknown) => void },
+) {
+  const now = opts.now ?? Date.now;
+  let value: { at: number; queries: Queries } | undefined;
+  let inflight: Promise<Queries> | undefined;
+  let generation = 0;
+
+  async function rebuild(): Promise<Queries> {
+    const started = generation;
+    try {
+      const queries = createQueries(await load());
+      if (started === generation && opts.ttlMs > 0) value = { at: now(), queries };
+      return queries;
+    } catch (error) {
+      if (value && now() - value.at < opts.ttlMs * 10) {
+        opts.onStale?.(error);
+        return value.queries;
+      }
+      throw error;
+    }
+  }
+
+  return {
+    get(): Promise<Queries> {
+      if (value && now() - value.at < opts.ttlMs) return Promise.resolve(value.queries);
+      if (!inflight) {
+        const p: Promise<Queries> = rebuild().finally(() => {
+          if (inflight === p) inflight = undefined;
+        });
+        inflight = p;
+      }
+      return inflight;
+    },
+    invalidate() {
+      generation += 1;
+      value = undefined;
+      inflight = undefined;
+    },
+  };
+}
+
 // ---- OpenAPI ---------------------------------------------------------------------------------
 
 const schemaOf = (z_: z.ZodType) => z.toJSONSchema(z_, { io: 'output', unrepresentable: 'any' });
@@ -312,15 +367,21 @@ const firstString = (v: unknown): string | undefined => {
 
 // ---- router ----------------------------------------------------------------------------------
 
-export function createPublicRouter(deps: { snapshot: () => Promise<Snapshot>; httpAuth: HttpAuthService }) {
+export function createPublicRouter(deps: {
+  getQueries: () => Promise<Queries>;
+  httpAuth: HttpAuthService;
+  /** How long clients may reuse a response; keep it equal to the server-side cache. 0 = no-cache. */
+  maxAgeSeconds?: number;
+}) {
+  const maxAge = deps.maxAgeSeconds ?? 30;
   const router = Router();
   const read = (handler: (req: express.Request, queries: ReturnType<typeof createQueries>) => unknown) =>
     async (req: express.Request, res: express.Response) => {
       // Users (the portal) and services (other apps). Writes are not reachable from here.
       await deps.httpAuth.credentials(req, { allow: ['user', 'service'] });
       req.query = Object.fromEntries(Object.entries(req.query).map(([k, v]) => [k, firstString(v)])) as any;
-      res.set('Cache-Control', 'private, max-age=30');
-      res.json(handler(req, createQueries(await deps.snapshot())));
+      res.set('Cache-Control', maxAge > 0 ? `private, max-age=${maxAge}` : 'private, no-cache');
+      res.json(handler(req, await deps.getQueries()));
     };
 
   router.get('/openapi.json', async (req, res) => {

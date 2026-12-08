@@ -7,13 +7,13 @@ Legend: **Must** = do before real users or real AD data. **Should** = do soon af
 ## 1. Must be in place
 
 ### Rate limiting and abuse protection
-Backstage has **no** request rate limiting, and an ALB does not rate-limit either, so today nothing stops a runaway client. This matters most for the org API, where every request reads all groups, memberships and users.
+Backstage has **no** request rate limiting, and an ALB does not rate-limit either, so today nothing stops a runaway client. This matters most for the org API; its answers are now served from a short in-process snapshot cache (below), which removes the per-request database cost but not the need for a limit.
 - **Put a limit in front of the ALB** with an AWS WAFv2 web ACL containing a rate-based rule, attached through the ingress annotation `alb.ingress.kubernetes.io/wafv2-acl-arn` (a commented example is in `charts/backstage/values.yaml`).
   - Source IPs behind a corporate network or NAT are few, so aggregate per token: rate-based rules can aggregate on a custom key such as the `Authorization` header, which limits each consumer separately. Confirm that option and that a WAF can be attached to your (internal) ALB in your account and region; if not, use ingress-level limiting or an API gateway instead.
   - Suggested starting points, **untested, tune from real traffic**: per token on `/api/org-manager/v1/*` about 300 requests per 5 minutes; per IP on `/api/*` about 2000 per 5 minutes; a stricter rule on `/api/auth/*`.
   - WAF blocks with `403` by default; configure a custom `429` response so clients can tell it apart from an authorisation failure.
 - **Make clients cheap:** the API sends `ETag` and `Cache-Control: private, max-age=30`; consumers should honour them, use `limit=500`, and cache.
-- **Follow-ups worth building** (not done): a short in-process cache of the org snapshot (it is rebuilt on every API request), and an in-app per-token limiter as a second line.
+- **Follow-ups worth building** (not done): an in-app per-token limiter as a second line. Done: a 30 s snapshot cache (`orgManager.api.cacheSeconds`) with single-flight rebuild, immediate invalidation on org changes and stale-on-error.
 - **Not load tested.** Measure `/people?limit=500` against a database with your real headcount before choosing limits.
 - Status: nothing implemented. Not verified.
 
@@ -65,7 +65,7 @@ Normal admins are the leads of the root organisation. On an empty database nobod
 | Observability | no metrics, dashboards or alerts. Useful signals: log line `Org composed in ...` (errors count), `Nightly org checks: ...`, the health page (`/org-manager/health`), 5xx on `/api/org-manager` | none defined |
 | Hardening | no NetworkPolicy; `readOnlyRootFilesystem: false`; base image not pinned by digest; no image scan in CI; the guest-provider module is still loaded (inactive without config, which a test enforces) | `charts`, `Dockerfile`, `.gitlab-ci.yml`, `packages/backend/src/index.ts` |
 | Audit log | grows without bound; no retention or pruning | `org-manager-backend` |
-| API cost | see rate limiting: snapshot rebuilt per request | `publicApi.ts` |
+| API cost | snapshot cached 30 s; no in-app limiter yet (see rate limiting) | `publicApi.ts` |
 | CI/CD | pipeline never run: needs Kaniko and ECR permissions, a GitOps token, and `dev` image tag bumping rights | `.gitlab-ci.yml` |
 | Code style | `yarn lint:all` is clean, but Prettier is not enforced (many files differ from its output) | `backstage/` |
 | History in git | optional read-only nightly export of the structure to a git repo as a reviewable trail: not built | n/a |

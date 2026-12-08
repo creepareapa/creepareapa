@@ -4,6 +4,7 @@ import { FactsProvider } from './catalogFacts';
 import { AuthorizeResult } from '@backstage/plugin-permission-common';
 import { orgManagerAdminPermission } from '@internal/backstage-plugin-org-manager-common';
 import { orgGroupResourceType, orgGroupRules, parseOrgRef, requireOrgPermission } from './permissions';
+import { createSnapshotCache } from './publicApi';
 import { LeaverSafety, OrgService, leaverCap, parseLeaverSafety } from './service';
 import { OrgStore } from './store';
 import { UserFacts } from './types';
@@ -20,7 +21,7 @@ const USERS = [
   u('carol', { manager: 'vp' }), u('dave', { enabled: false }), u('eve'),
 ];
 
-async function setup() {
+async function setup(onChange?: (reason: string) => void) {
   const knex = await databases.init('SQLITE_3');
   await knex.migrate.latest({ directory: resolve(__dirname, '../migrations') });
   const changes: string[] = [];
@@ -29,7 +30,7 @@ async function setup() {
     getUser: async n => USERS.find(x => x.name === n),
   };
   const service = new OrgService({
-    store: new OrgStore(knex), facts, admins: [], onChange: r => { changes.push(r); },
+    store: new OrgStore(knex), facts, admins: [], onChange: r => { changes.push(r); onChange?.(r); },
   });
   const m = (user: string, team: string, role: any = 'member', primary = true) =>
     ({ user, team, role, allocation: 100, primary });
@@ -55,6 +56,27 @@ async function setup() {
   changes.length = 0;
   return { service, changes };
 }
+
+describe('org API cache and org changes', () => {
+  it('an org change is visible to the very next API call, because onChange drops the cache', async () => {
+    const wiring: { invalidate?: () => void } = {};
+    const { service } = await setup(() => wiring.invalidate?.());
+    const cache = createSnapshotCache(() => service.publicSnapshot(), { ttlMs: 3_600_000 });
+    wiring.invalidate = () => cache.invalidate();
+    const teamsOf = async (id: string) => (await cache.get()).person(id).teams.map(t => t.group);
+    expect(await teamsOf('bob')).toEqual([]);
+    await service.addMember('lead1', { user: 'bob', team: 't1' });
+    expect(await teamsOf('bob')).toEqual(['t1']); // despite a one-hour TTL
+  });
+
+  it('without the invalidation the same change would stay hidden for the whole TTL', async () => {
+    const { service } = await setup();
+    const cache = createSnapshotCache(() => service.publicSnapshot(), { ttlMs: 3_600_000 });
+    await cache.get();
+    await service.addMember('lead1', { user: 'bob', team: 't1' });
+    expect((await cache.get()).person('bob').teams).toEqual([]);
+  });
+});
 
 describe('OrgService', () => {
   it('seeds only into an empty database', async () => {

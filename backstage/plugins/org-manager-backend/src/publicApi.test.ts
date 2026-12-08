@@ -2,7 +2,7 @@ import { AuthenticationError } from '@backstage/errors';
 import express from 'express';
 import { AddressInfo } from 'node:net';
 import { z } from 'zod';
-import { Snapshot, createPublicRouter, createQueries, openApiDocument, paginate } from './publicApi';
+import { Snapshot, createPublicRouter, createQueries, createSnapshotCache, openApiDocument, paginate } from './publicApi';
 
 const g = (name: string, type: string, parent?: string, extra = {}) => ({ name, type, parent, displayName: name.toUpperCase(), ...extra }) as any;
 const u = (name: string, extra = {}) => ({ name, displayName: `Person ${name}`, email: `${name}@x.test`, title: 'Engineer', department: 'Eng', manager: 'a', enabled: true, ...extra });
@@ -99,7 +99,7 @@ describe('http', () => {
       },
     };
     const app = express();
-    app.use('/v1', createPublicRouter({ snapshot: async () => snapshot, httpAuth }));
+    app.use('/v1', createPublicRouter({ getQueries: async () => createQueries(snapshot), httpAuth }));
     app.use((err: any, _req: any, res: express.Response, _next: any) => {
       const status = { AuthenticationError: 401, NotFoundError: 404, InputError: 400 }[err.name as string] ?? 500;
       res.status(status).json({ error: err.message });
@@ -147,5 +147,92 @@ describe('http', () => {
     }
     const spec = await (await get('/openapi.json')).json();
     expect(spec.openapi).toBe('3.1.0');
+  });
+});
+
+describe('snapshot cache', () => {
+  const setup = (ttlMs = 30_000) => {
+    let clock = 1_000_000;
+    let fail = false;
+    let calls = 0;
+    const stale: unknown[] = [];
+    const cache = createSnapshotCache(
+      async () => {
+        calls += 1;
+        if (fail) throw new Error('database down');
+        return snapshot;
+      },
+      { ttlMs, now: () => clock, onStale: e => stale.push(e) },
+    );
+    return { cache, calls: () => calls, stale, advance: (ms: number) => { clock += ms; }, failing: (f: boolean) => { fail = f; } };
+  };
+
+  it('answers repeat calls within the TTL from memory, and reloads after it', async () => {
+    const c = setup();
+    const a = await c.cache.get();
+    expect(await c.cache.get()).toBe(a);
+    c.advance(29_999);
+    expect(await c.cache.get()).toBe(a);
+    expect(c.calls()).toBe(1);
+    c.advance(2);
+    expect(await c.cache.get()).not.toBe(a);
+    expect(c.calls()).toBe(2);
+  });
+
+  it('shares one load between callers that arrive while it is running', async () => {
+    const c = setup();
+    const results = await Promise.all(Array.from({ length: 10 }, () => c.cache.get()));
+    expect(new Set(results).size).toBe(1);
+    expect(c.calls()).toBe(1);
+  });
+
+  it('invalidate() forces the next call to reload', async () => {
+    const c = setup();
+    const a = await c.cache.get();
+    c.cache.invalidate();
+    expect(await c.cache.get()).not.toBe(a);
+    expect(c.calls()).toBe(2);
+  });
+
+  it('does not store an answer whose load started before an invalidate', async () => {
+    let release!: () => void;
+    let calls = 0;
+    const gate = new Promise<void>(r => { release = r; });
+    const cache = createSnapshotCache(
+      async () => { calls += 1; if (calls === 1) await gate; return snapshot; },
+      { ttlMs: 30_000 },
+    );
+    const slow = cache.get(); // starts load #1, which predates the change
+    cache.invalidate(); // an org change commits meanwhile
+    const fresh = await cache.get(); // load #2
+    release();
+    await slow;
+    expect(calls).toBe(2);
+    expect(await cache.get()).toBe(fresh); // #1's older answer did not overwrite #2's
+    expect(calls).toBe(2);
+  });
+
+  it('serves the previous answer if a reload fails, for up to 10 x TTL, then fails', async () => {
+    const c = setup(1_000);
+    const a = await c.cache.get();
+    c.failing(true);
+    c.advance(1_500);
+    expect(await c.cache.get()).toBe(a);
+    expect(c.stale).toHaveLength(1);
+    c.advance(9_000); // past 10 x ttl since the answer was built
+    await expect(c.cache.get()).rejects.toThrow('database down');
+  });
+
+  it('fails straight away when there is nothing to fall back on', async () => {
+    const c = setup();
+    c.failing(true);
+    await expect(c.cache.get()).rejects.toThrow('database down');
+  });
+
+  it('with a TTL of 0 every call loads (nothing is kept)', async () => {
+    const c = setup(0);
+    await c.cache.get();
+    await c.cache.get();
+    expect(c.calls()).toBe(2);
   });
 });
